@@ -11,14 +11,23 @@ interface — inventory tables, port conflicts, preflight verdicts — runs agai
 nine-site estate with no host, no credentials, and no risk to anybody's production box. Every
 screenshot and every widget test takes that path.
 
+The fourth thing a session owns is the **open project**. Which site the operator is working on is
+not a fact any one page may keep for itself: the launch screen chooses it, the deploy stage builds
+its request from it, and the shell decides which nav entries are reachable by whether there is one
+at all. Held in three places it would eventually be three different answers. A simulated session
+opens the modelled project during construction, for the same reason `build_shell` opens the
+transport there — the whole point of that mode is an interface already looking at something.
+
 Errors are translated here and nowhere else. Core raises its own exception family and the
 simulator raises its own; a widget should only ever have to handle `QuaysideError` and a string
 it can display.
 
-TAGS: controllers, gui, transport, scenario, configuration
+TAGS: controllers, gui, transport, scenario, configuration, project
 LINKS:
 - src/quayside/controllers/workers.py — the pool and the worker signals this hands out
 - src/quayside/controllers/logbus.py — the batched log this wires every worker into
+- src/quayside/controllers/project_controller.py — loads and stamps the profiles opened here
+- src/quayside/core/models/project_profile.py — DeploymentProfile, the open-project state
 - src/quayside/core/simulator/__init__.py — SimulatedTransport and the named estates
 - src/quayside/core/transport/detect.py — how a real channel is chosen and opened
 - src/quayside/core/errors.py — the exception family every failure is translated into
@@ -29,6 +38,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QObject, Signal
@@ -36,7 +46,12 @@ from PySide6.QtCore import QObject, Signal
 from quayside.controllers.logbus import DEFAULT_INTERVAL_MS, LogBus
 from quayside.controllers.workers import WorkerPool, WorkerSignals, format_traceback
 from quayside.core.errors import ConfigurationError
-from quayside.core.models import ServerProfile, TransportKind
+from quayside.core.models import (
+    BindingRequest,
+    DeploymentProfile,
+    ServerProfile,
+    TransportKind,
+)
 from quayside.core.simulator import (
     ScenarioNotFoundError,
     SimulatedTransport,
@@ -53,6 +68,7 @@ if TYPE_CHECKING:
 __all__ = [
     "DEFAULT_SCENARIO",
     "SIMULATED_PROFILE_ID",
+    "SIMULATED_PROJECT_ID",
     "AppController",
     "AppOptions",
 ]
@@ -63,6 +79,11 @@ __all__ = [
 DEFAULT_SCENARIO = "crowded"
 
 SIMULATED_PROFILE_ID = "simulated"
+
+# The modelled project a simulated session opens. It is a *tenth* site, not one of the nine the
+# estate already hosts: the demo is meant to show quayside arriving on a busy server, and adopting
+# an existing site is a gated action rather than the default story.
+SIMULATED_PROJECT_ID = "simulated-project"
 
 
 @dataclass(frozen=True)
@@ -117,6 +138,11 @@ class AppController(QObject):
     transport_closed = Signal()
     status_changed = Signal(str)
     failed = Signal(str, object)
+    # The DeploymentProfile now open, and the fact that there is none. Typed `object` for the same
+    # reason the transport signal is: a core type in a signal signature would be one more reason
+    # for a widget to import the engine directly.
+    project_opened = Signal(object)
+    project_closed = Signal()
 
     def __init__(self, options: AppOptions | None = None, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -125,6 +151,12 @@ class AppController(QObject):
         self._pool = WorkerPool(parent=self)
         self._transport: Transport | None = None
         self._status = ""
+        self._project: DeploymentProfile | None = None
+        if self._options.simulated:
+            # Opened during construction rather than left to a click, so a demo session comes up
+            # with every stage reachable. Assigned directly because no signal can have been
+            # connected yet and the store must not be written to for a project that is not saved.
+            self._project = self.simulated_project()
 
     # ----------------------------------------------------------------------------------
     # The services a page needs
@@ -342,6 +374,100 @@ class AppController(QObject):
         except Exception as exc:
             self._log.append(f"Ignoring an error while closing the connection: {exc}")
         self.transport_closed.emit()
+
+    # ----------------------------------------------------------------------------------
+    # The open project
+    # ----------------------------------------------------------------------------------
+
+    @property
+    def project(self) -> DeploymentProfile | None:
+        """
+        The deployment profile this session is working on, or None before one is opened.
+
+        Pages read this rather than keeping a copy. A page holding its own reference would go on
+        showing the previous site after the operator returned to the launch screen and opened a
+        different one — with a deploy button still wired to it.
+
+        TAGS: controllers, project, deployment, source-of-truth
+        """
+        return self._project
+
+    @property
+    def has_project(self) -> bool:
+        """
+        True when a project is open, which is what makes the pipeline stages reachable.
+
+        TAGS: controllers, project, navigation
+        """
+        return self._project is not None
+
+    def open_project(self, profile: DeploymentProfile) -> DeploymentProfile:
+        """
+        Make this project the one the session is working on and announce it.
+
+        Opening a second project closes the first: there is one deploy stage, one plan and one
+        journal in flight, and two open projects would mean an apply whose target depended on
+        which page the operator happened to be looking at.
+
+        TAGS: controllers, project, deployment
+        """
+        if not isinstance(profile, DeploymentProfile):
+            raise ConfigurationError(
+                f"open_project expects a DeploymentProfile, not {type(profile).__name__}."
+            )
+        if self._project is not None and self._project.id != profile.id:
+            self.close_project()
+        self._project = profile
+        self._log.append(
+            f"Project '{profile.display_name}': site {profile.site_name} on "
+            f"{profile.server_profile_id}."
+        )
+        self.set_status(f"Working on {profile.display_name}")
+        self.project_opened.emit(profile)
+        return profile
+
+    def close_project(self) -> None:
+        """
+        Put the session back to having no project. Safe to call when there is none.
+
+        The transport is deliberately left alone. A channel is to a *machine*, and an operator
+        who closes one site to open another on the same server should not have to authenticate
+        again to do it.
+
+        TAGS: controllers, project, deployment
+        """
+        if self._project is None:
+            return
+        self._project = None
+        self.project_closed.emit()
+
+    def simulated_project(self) -> DeploymentProfile:
+        """
+        The modelled project a simulated session works on, so the demo has a site to deploy.
+
+        A real `DeploymentProfile` rather than a placeholder, for the same reason
+        `simulated_profile` returns a real `ServerProfile`: every page that displays a project is
+        written against that type, and a second shape for the demo would mean a branch in each.
+
+        `project_root` is the working directory the application was launched from. It is the one
+        path on this object that describes the operator's own machine rather than the modelled
+        server, and pointing it at a directory that genuinely exists keeps the demo from opening
+        on a warning about a missing source folder.
+
+        TAGS: controllers, scenario, project, deployment, presentation
+        """
+        return DeploymentProfile(
+            id=SIMULATED_PROJECT_ID,
+            display_name=f"Simulated project ({self._options.scenario})",
+            server_profile_id=SIMULATED_PROFILE_ID,
+            project_root=Path.cwd(),
+            site_name="quayside-demo",
+            app_pool_name="quayside-demo",
+            deploy_root=Path(r"C:\sites\quayside-demo"),
+            host_header="demo.example.com",
+            bindings=(BindingRequest(port=80, host_header="demo.example.com"),),
+            node_version="20.11.1",
+        )
 
     # ----------------------------------------------------------------------------------
     # Describing the target

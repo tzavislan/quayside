@@ -13,8 +13,10 @@ TAGS: gui, pyside6, package, re-export, navigation
 LINKS:
 - src/quayside/ui/pages/README.md — the page contract and how a stage is registered
 - src/quayside/ui/main_window.py — PAGE_SPECS, which resolves the names exported here
+- src/quayside/ui/pages/welcome_page.py — the launch screen, shown before any project is open
 - src/quayside/ui/pages/connections_page.py — the connect stage
 - src/quayside/ui/pages/inventory_page.py — the inventory stage
+- src/quayside/ui/pages/dns_page.py — the DNS stage, which reads something other than the server
 - src/quayside/ui/pages/deploy/README.md — the deploy stage, which is a package of five sub-stages
 - src/quayside/ui/pages/deployments_page.py — the deployments stage, and rollback review
 - src/quayside/ui/pages/settings_page.py — defaults, credentials, and the refusal list
@@ -24,13 +26,17 @@ LINKS:
 from quayside.ui.pages.connections_page import ConnectionsPage
 from quayside.ui.pages.deploy import DeployPage
 from quayside.ui.pages.deployments_page import DeploymentsPage
+from quayside.ui.pages.dns_page import DnsPage
 from quayside.ui.pages.inventory_page import InventoryPage
 from quayside.ui.pages.settings_page import SettingsPage
+from quayside.ui.pages.welcome_page import WelcomePage
 
 __all__ = [
     "ConnectionsPage",
     "DeployPage",
     "DeploymentsPage",
+    "DnsPage",
     "InventoryPage",
     "SettingsPage",
+    "WelcomePage",
 ]

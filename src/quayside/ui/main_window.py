@@ -11,6 +11,19 @@ whose page is not built yet gets a placeholder that says what will live there. A
 opens nothing is worse than one that explains itself: the operator learns the shape of the tool
 from the nav, and a missing entry teaches them the stage does not exist.
 
+The launch screen is the first stage, and a stage is locked behind it when it is about **a site**
+rather than about a machine or about the tool. Deploy and Deployments are about a site: a plan, an
+approval and a rollback all name one, and entering either with no project would have each page
+inventing its own answer to which. Connections, Inventory and DNS are about a *machine* and are
+deliberately open — reading a server before deciding whether to put anything on it is an ordinary
+thing to want, and a first run has to be able to save a server profile before there is any project
+to attach it to.
+
+Locked entries are disabled rather than hidden, for the same reason an unbuilt stage gets a
+placeholder: the nav is how the shape of the tool is learned, and an entry that materialises only
+once some precondition is met teaches nothing about what the tool does. Each carries a tooltip
+saying what would unlock it.
+
 The log pane sits below the stack in a splitter rather than in a dock. A dock can be closed, and
 an operator who has closed the log during a deployment they are watching has hidden the only
 evidence of what the tool is doing.
@@ -47,11 +60,14 @@ from PySide6.QtWidgets import (
 )
 
 from quayside.controllers.app_controller import AppController
+from quayside.ui.branding import window_title
 from quayside.ui.widgets.log_pane import LogPane
 
 __all__ = [
+    "LOCKED_NOTE",
     "NAV_WIDTH_PX",
     "PAGE_SPECS",
+    "SETUP_SPEC",
     "MainWindow",
     "PageSpec",
     "PlaceholderPage",
@@ -60,6 +76,10 @@ __all__ = [
 ]
 
 NAV_WIDTH_PX = 208
+
+# The tooltip on a stage that cannot be opened yet. A disabled control with no explanation is the
+# one thing this shell is not allowed to do: the operator has to be told what would unlock it.
+LOCKED_NOTE = "Open a project first - the launch screen has New project, Continue, and the list."
 
 
 @dataclass(frozen=True)
@@ -71,6 +91,10 @@ class PageSpec:
     and a page that does not exist yet costs a placeholder instead of an ImportError at startup.
     An empty `target` means the stage is planned and has no implementation to look for.
 
+    `requires_project` defaults to True because most stages do: a plan, an inventory reading or a
+    rollback is always about one site. The default is the safe way round — a stage added later
+    that forgot to declare itself is locked until a project is open rather than opened without one.
+
     TAGS: gui, navigation, configuration, value-object
     """
 
@@ -79,11 +103,30 @@ class PageSpec:
     summary: str
     detail: str
     target: str = ""
+    requires_project: bool = True
 
 
-# The pipeline, in the order an operator walks it. Connections and Inventory resolve to real
+# The pipeline, in the order an operator walks it. Connections, Inventory and DNS resolve to real
 # pages; the remaining three describe themselves until their pages exist.
+#
+# DNS sits after Inventory because that is where the question arises — you have just read what is
+# on the machine, and the next thing that can make a correct deployment useless is whether anyone
+# can reach it. It needs no transport and no snapshot, so it is also the one stage that is worth
+# opening before anything has been connected.
 PAGE_SPECS: tuple[PageSpec, ...] = (
+    PageSpec(
+        key="welcome",
+        title="Welcome",
+        summary="Start a project, continue the last one, or open a saved one.",
+        detail=(
+            "A project records everything needed to redeploy one site: the server, the Next.js "
+            "project on this machine, the site and application pool names, the deploy root, the "
+            "host header and the bindings. Deploy and Deployments work against the project "
+            "opened here, which is why they stay locked until one is."
+        ),
+        target="quayside.ui.pages:WelcomePage",
+        requires_project=False,
+    ),
     PageSpec(
         key="connections",
         title="Connections",
@@ -94,6 +137,7 @@ PAGE_SPECS: tuple[PageSpec, ...] = (
             "are referenced by path; neither is ever written into a profile."
         ),
         target="quayside.ui.pages:ConnectionsPage",
+        requires_project=False,
     ),
     PageSpec(
         key="inventory",
@@ -105,6 +149,20 @@ PAGE_SPECS: tuple[PageSpec, ...] = (
             "production server that is hosting other people's businesses."
         ),
         target="quayside.ui.pages:InventoryPage",
+        requires_project=False,
+    ),
+    PageSpec(
+        key="dns",
+        title="DNS",
+        summary="Check that the hostname actually points at this server.",
+        detail=(
+            "The one fact about a deployment that is not on the server. A deploy can pass every "
+            "check, apply cleanly and verify, and still leave the site unreachable because the "
+            "name resolves somewhere else. This stage shows the record each host header needs, "
+            "what it currently resolves to, and how long a change can take to propagate."
+        ),
+        target="quayside.ui.pages:DnsPage",
+        requires_project=False,
     ),
     PageSpec(
         key="deploy",
@@ -135,7 +193,26 @@ PAGE_SPECS: tuple[PageSpec, ...] = (
             "retain, connection timeouts, and the log verbosity. Nothing here changes anything "
             "on a server."
         ),
+        requires_project=False,
     ),
+)
+
+# The guided flow the launch screen hands off to. It is deliberately *not* in PAGE_SPECS: it is a
+# wizard entered from one button and left when it finishes, not a place to navigate back to, and a
+# nav entry for it would offer to restart a half-finished setup from the middle of the pipeline.
+# It is resolved through the same `load_page` fallback as every other stage, so the shell still
+# opens — and still says what it looked for — before that flow exists.
+SETUP_SPEC = PageSpec(
+    key="setup",
+    title="New project",
+    summary="Describe a new site: the server, the local project, and what to create over there.",
+    detail=(
+        "This flow will collect the server to deploy to, the Next.js project on this machine, "
+        "and the site name, application pool, deploy root and bindings to create on the far "
+        "side, then save the answers as a project the launch screen can reopen."
+    ),
+    target="quayside.ui.pages.setup:SetupPage",
+    requires_project=False,
 )
 
 PLANNED_NOTE = "Not built yet - this stage is planned and its page has no implementation."
@@ -276,7 +353,15 @@ class MainWindow(QMainWindow):
         self._pages: dict[str, QWidget] = {}
 
         self.setObjectName("mainWindow")
-        self.setWindowTitle(f"quayside - {controller.options.mode_label}")
+        # The specific part first: Windows truncates a title from the right and a taskbar preview
+        # shows less still, so "which deployment is this" has to survive being cut short.
+        self.setWindowTitle(
+            window_title(
+                profile=controller.project.display_name if controller.project else "",
+                server=controller.describe_target(),
+                simulated=controller.options.simulated,
+            )
+        )
         self.resize(1180, 780)
 
         self._nav = QListWidget()
@@ -367,24 +452,46 @@ class MainWindow(QMainWindow):
             page = load_page(spec, self._controller)
             self._pages[spec.key] = page
             self._stack.addWidget(page)
+            self._connect_page(page)
 
             item = QListWidgetItem(spec.title)
             item.setToolTip(spec.summary)
             item.setData(Qt.ItemDataRole.UserRole, spec.key)
             self._nav.addItem(item)
+        self._apply_project_gate()
+
+    def _connect_page(self, page: QWidget) -> None:
+        """
+        Wire the one signal a page may raise to the shell: a request for the guided setup flow.
+
+        Discovered by name rather than by type, because this module imports no page — the same
+        constraint that makes `PAGE_SPECS` hold strings. A page without the signal is left alone.
+
+        TAGS: gui, navigation, controllers, defensive
+        """
+        request = getattr(page, "new_project_requested", None)
+        if request is not None and hasattr(request, "connect"):
+            request.connect(self.show_setup)
 
     def _connect_signals(self) -> None:
         """
         Wire the nav to the stack and the controller to the two views that display it.
 
+        `itemClicked` is connected alongside `currentRowChanged` because the setup flow shows
+        outside the nav: clicking the already-current row is how an operator backs out of it, and
+        that click changes no row and so emits no `currentRowChanged`.
+
         TAGS: gui, controllers, navigation
         """
         self._nav.currentRowChanged.connect(self._on_nav_row_changed)
+        self._nav.itemClicked.connect(self._on_nav_item_clicked)
         self._controller.log.batch.connect(self._log_pane.append_batch)
         self._controller.status_changed.connect(self._on_status_changed)
         self._controller.failed.connect(self._on_failed)
         self._controller.transport_opened.connect(self._on_transport_changed)
         self._controller.transport_closed.connect(self._on_transport_changed)
+        self._controller.project_opened.connect(self._on_project_opened)
+        self._controller.project_closed.connect(self._on_project_changed)
 
     # ----------------------------------------------------------------------------------
     # The pieces a caller or a test reaches for
@@ -478,9 +585,101 @@ class MainWindow(QMainWindow):
                 return True
         return False
 
+    def show_setup(self) -> QWidget:
+        """
+        Show the guided setup flow in place of the current stage, building it on first use.
+
+        It lives in the stack but not in the nav, so the nav selection is cleared while it is up.
+        A row left highlighted would claim the operator is on a stage they are not, and clearing
+        it is also what makes clicking back onto that row register as a change.
+
+        TAGS: gui, navigation, project
+        """
+        page = self._pages.get(SETUP_SPEC.key)
+        if page is None:
+            page = load_page(SETUP_SPEC, self._controller)
+            self._pages[SETUP_SPEC.key] = page
+            self._stack.addWidget(page)
+            self._connect_page(page)
+
+        self._nav.setCurrentRow(-1)
+        self._stack.setCurrentWidget(page)
+        self._title_label.setText(SETUP_SPEC.title)
+        self._summary_label.setText(SETUP_SPEC.summary)
+        return page
+
+    @property
+    def showing_setup(self) -> bool:
+        """
+        True while the guided setup flow is the widget on screen.
+
+        TAGS: gui, navigation, project
+        """
+        page = self._pages.get(SETUP_SPEC.key)
+        return page is not None and self._stack.currentWidget() is page
+
+    def _apply_project_gate(self) -> None:
+        """
+        Enable or disable each nav entry against whether a project is open.
+
+        Applied to the nav item rather than to the page: a disabled row cannot be clicked, but
+        `select_page` still moves the stack, which keeps the shell drivable from a test and from
+        a future command-line argument without either of them having to know about the gate.
+
+        TAGS: gui, navigation, project, ux
+        """
+        unlocked = self._controller.has_project
+        for row, spec in enumerate(self._specs):
+            item = self._nav.item(row)
+            if item is None:
+                continue
+            locked = spec.requires_project and not unlocked
+            flags = item.flags()
+            item.setFlags(
+                flags & ~Qt.ItemFlag.ItemIsEnabled if locked else flags | Qt.ItemFlag.ItemIsEnabled
+            )
+            item.setToolTip(LOCKED_NOTE if locked else spec.summary)
+
     # ----------------------------------------------------------------------------------
     # Slots
     # ----------------------------------------------------------------------------------
+
+    def _on_project_opened(self, profile: object) -> None:
+        """
+        Unlock the stages a project makes reachable, and leave the setup flow once it has one.
+
+        The operator is not moved anywhere else. Opening a project from the launch screen is not
+        a request to go somewhere, and a shell that jumped to another stage would take the screen
+        away from somebody who was still reading the list they had just changed.
+
+        TAGS: gui, navigation, project
+        """
+        del profile
+        was_in_setup = self.showing_setup
+        self._on_project_changed()
+        if was_in_setup and self._specs:
+            self.select_page(self._specs[0].key)
+
+    def _on_project_changed(self) -> None:
+        """
+        Re-apply the gate, and fall back to the first open stage if the current one just locked.
+
+        TAGS: gui, navigation, project
+        """
+        self._apply_project_gate()
+        spec = self.spec_for(self.current_page_key)
+        if spec is not None and spec.requires_project and not self._controller.has_project:
+            first_open = next((s for s in self._specs if not s.requires_project), None)
+            if first_open is not None:
+                self.select_page(first_open.key)
+
+    def _on_nav_item_clicked(self, item: QListWidgetItem) -> None:
+        """
+        Show the clicked stage even when it is already the current row.
+
+        TAGS: gui, navigation
+        """
+        self._on_nav_row_changed(self._nav.row(item))
 
     def _on_nav_row_changed(self, row: int) -> None:
         """

@@ -21,6 +21,7 @@ LINKS:
 | [`capability.py`](capability.py) | `module-httpplatform`, `node-runtime` |
 | [`collision.py`](collision.py) | `site-name-collision`, `binding-uniqueness`, `port-conflict-union`, `sni-only`, `cert-available`, `physical-path-overlap` |
 | [`currency.py`](currency.py) | `disk-space`, `arr-dormant-rules`, `standalone-build`, `snapshot-freshness`, `ownership-drift` |
+| [`dns.py`](dns.py) | `dns-resolves` — deliberately beside the eighteen rather than among them; see below |
 | [`registry.py`](registry.py) | The ordered suite and `run_preflight` |
 
 All eighteen are implemented. Order is not cosmetic: environment runs first because every later
@@ -74,6 +75,23 @@ Every later check reads data that is only meaningful once these five pass:
 
 In each case the later checks pass — on fiction. That is worse than failing, because it produces
 a confident answer that happens to be false.
+
+## The one check that is not one of the eighteen
+
+`dns-resolves` implements the same contract and is registered as `DNS_CHECKS`, not in
+`ALL_CHECKS`. It asks whether the hostname in the binding actually points at this server — the one
+question preflight cannot answer by reading the machine, because the record that decides it lives
+with a registrar.
+
+It **warns and never fails**. Staging a site, verifying it on the server and only then moving the
+record is a normal order of operations, and arguably the right one, since the cutover then happens
+when the site is known to work. A FAIL would refuse that sequence, and a check that blocks correct
+work is a check somebody switches off — which is how an override gets invented. Because it cannot
+FAIL it also gates nothing, which is why it sits beside the gating suite rather than in it.
+
+The lookup itself happens in `controllers/dns_controller.py` and arrives here through
+`CheckContext.dns_resolution`, exactly as `transport-health` receives its probe. Nothing in this
+package imports a resolver.
 
 ## Severity is not a dial
 

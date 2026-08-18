@@ -40,6 +40,7 @@ from PySide6.QtWidgets import QApplication
 
 from quayside.controllers.app_controller import AppController, AppOptions
 from quayside.controllers.deploy_controller import (
+    ApplyOutcome,
     BuildOutcome,
     DeployController,
     parse_ports,
@@ -790,6 +791,28 @@ def failing(planned: DeployPage, crowded: AppController) -> DeployPage:
     assert deployment is not None
     assert planned.deploy.confirm_gate(deployment.gates[0], CROWDED_HOSTNAME) is True
     return planned
+
+
+def test_the_apply_outcome_is_constructible() -> None:
+    """
+    `ApplyOutcome` is a value object, not a bare annotated class.
+
+    Asserted on its own because of how this fails otherwise. `run_apply` builds the outcome on the
+    last line, after the plan has been walked and the journal closed, and on a worker thread. A
+    class carrying only annotations accepts no arguments, so the whole apply runs, the journal is
+    written correctly, and the return raises — which reaches the operator as a deployment that
+    simply never reports. Every test below would then fail as a thirty-second timeout naming the
+    signal that did not arrive rather than the constructor that could not run.
+
+    TAGS: gui-tests, execution, apply, value-object, immutability
+    """
+    fields = ApplyOutcome.__dataclass_fields__
+    assert tuple(fields) == ("result", "executor", "journal_path")
+
+    outcome = ApplyOutcome(result=None, executor=None, journal_path=Path("j.jsonl"))
+    assert outcome.journal_path == Path("j.jsonl")
+    with pytest.raises((AttributeError, TypeError)):
+        outcome.journal_path = Path("other.jsonl")
 
 
 def test_an_injected_step_failure_stops_the_run_and_offers_the_unwind(

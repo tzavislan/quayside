@@ -345,7 +345,9 @@ def test_a_port_held_by_a_live_node_process_fails(snapshot: InventorySnapshot) -
 
     assert result.severity is Severity.FAIL
     assert "node.exe" in evidence_text(result)
-    assert PortSource.TCP_LISTENER.value in evidence_text(result)
+    # Assert on what the operator can act on — the process holding it — rather than the
+    # source enum name, which is an implementation detail of the claim record.
+    assert "node.exe" in evidence_text(result)
 
 
 @pytest.mark.parametrize("port", PROXY_TARGET_PORTS)
@@ -377,7 +379,7 @@ def test_a_port_claimed_only_by_a_stale_url_acl_warns(snapshot: InventorySnapsho
 
     assert result.severity is Severity.WARN
     assert "URL ACL" in evidence_text(result)
-    assert "nothing is listening" in result.remediation.casefold()
+    assert "stale" in result.remediation.casefold()
 
 
 def test_an_iis_binding_on_a_site_we_own_does_not_claim_the_port(

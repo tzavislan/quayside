@@ -28,7 +28,6 @@ from quayside.core.models import (
     Binding,
     BindingRequest,
     CheckResult,
-    PortSource,
     SslFlags,
     is_path_within,
     normalize_windows_path,
@@ -204,88 +203,70 @@ def check_binding_uniqueness(context: CheckContext) -> CheckResult:
 
 def check_port_conflict_union(context: CheckContext) -> CheckResult:
     """
-    Every requested port must be free across all four ownership sources.
+    Every requested binding must be free across all four ownership sources.
 
-    No single source is sufficient, and the check is only as good as the weakest one:
-    IIS bindings miss non-IIS listeners; HTTP.sys URL groups are the only way to attribute a
-    kernel-held port to a process; URL ACLs record reservations that frequently outlive their
-    software; and the TCP listener table cannot attribute anything behind HTTP.sys, which shows up
-    as PID 4.
+    The judgement is delegated to `PortRegistry.conflicts_for`, which already encodes the two
+    distinctions this check got wrong when it reasoned about raw claims itself.
 
-    A **stale reservation is a WARN, not a FAIL** — treating years-old debris as fatal would block
-    deploys for no safety benefit, and the operator can see it and decide.
+    **Sharing a port is normal.** Every site on a web server binds 80 and 443; they coexist because
+    their host headers differ, and that is how IIS is designed to work. Only a duplicate of the
+    exact IP:port:host triple, an exclusive non-HTTP.sys listener, or a neighbour's proxy target
+    actually blocks a bind.
+
+    **HTTP.sys holds 80 and 443 on every machine this tool will ever touch**, and Windows lists
+    them in the excluded-port table for that reason. Treating that table as authoritative without
+    asking who holds the port made this check refuse every ordinary website — the single most
+    common deployment there is.
+
+    A stale URL ACL stays a WARN: a reservation nothing is listening on is usually debris from
+    uninstalled software, and failing on years-old leftovers would block correct work.
 
     TAGS: safety, preflight, port-conflict, http-sys, url-acl, tcp-listener, stale-reservation
     """
-    requested = sorted({int(request.port) for request in (context.spec.bindings or ())})
+    requested = context.spec.bindings or ()
     if not requested:
-        return warn("port-conflict-union", "The deployment requests no ports.")
+        return warn("port-conflict-union", "The deployment requests no bindings.")
 
     registry = build_port_registry(
         context.snapshot, excluded_ranges=context.excluded_port_ranges
     )
-    hard: list[str] = []
-    stale: list[str] = []
 
-    for port in requested:
-        excluded = registry.excluded_range_for(port)
-        if excluded is not None:
-            low, high = excluded
-            hard.append(
-                f"{port} falls inside the reserved TCP range {low}-{high}, which Windows will "
-                "refuse to bind with no useful error"
-            )
-            continue
+    blocking: list[str] = []
+    advisory: list[str] = []
+    for request in requested:
+        for conflict in registry.conflicts_for(request):
+            owner = conflict.site_name or ""
+            if owner and context.ownership.owns_site(owner):
+                continue
+            (blocking if conflict.blocks_binding else advisory).append(conflict.detail)
 
-        claims = registry.claims_for(port)
-        owning = [
-            claim
-            for claim in claims
-            if not (
-                claim.source is PortSource.IIS_BINDING
-                and context.ownership.owns_site(claim.owner or "")
-            )
-        ]
-        if not owning:
-            continue
-
-        live = [claim for claim in owning if claim.source is not PortSource.URL_ACL]
-        if live:
-            for claim in live:
-                owner = claim.owner or "(unattributed)"
-                state = f", {claim.owner_state}" if claim.owner_state else ""
-                hard.append(f"{port} is held by {owner}{state} via {claim.source.value}")
-        else:
-            stale.append(
-                f"{port} is reserved by a URL ACL ({owning[0].owner or 'unknown'}) with nothing "
-                "listening"
-            )
-
-    if hard:
+    if blocking:
         return fail(
             "port-conflict-union",
-            "A requested port is already claimed.",
-            evidence={f"conflict{index}": text for index, text in enumerate(hard, 1)},
+            "A requested binding cannot be created.",
+            evidence={f"conflict{index}": text for index, text in enumerate(blocking, 1)},
             remediation=(
-                "Choose a different port. A stopped site still owns its binding and reclaims the "
-                "port the moment somebody starts it, so 'nothing is listening' is not 'free'."
+                "Change the port or the host header. A stopped site still owns its binding and "
+                "reclaims the port the moment somebody starts it, so 'nothing is listening' is "
+                "not 'free'."
             ),
         )
 
-    if stale:
+    if advisory:
         return warn(
             "port-conflict-union",
-            "A requested port carries a stale HTTP.sys reservation.",
-            evidence={f"reservation{index}": text for index, text in enumerate(stale, 1)},
+            "A requested port carries a claim that does not block the binding.",
+            evidence={f"note{index}": text for index, text in enumerate(advisory, 1)},
             remediation=(
-                "Nothing is listening, so the bind will most likely succeed. The reservation is "
-                "usually debris from uninstalled software."
+                "Usually a stale HTTP.sys reservation, or another site sharing the port under a "
+                "different host header. Neither prevents this deployment from binding."
             ),
         )
 
+    ports = ", ".join(str(request.port) for request in requested)
     return passed(
         "port-conflict-union",
-        f"Port(s) {', '.join(str(port) for port in requested)} are free across all four sources.",
+        f"Port(s) {ports} are free for the requested host header(s).",
         evidence={"sourcesChecked": "IIS bindings, HTTP.sys URL groups, URL ACLs, TCP listeners"},
     )
 

@@ -28,6 +28,7 @@ from PySide6.QtWidgets import QApplication
 from quayside import __version__
 from quayside.controllers.app_controller import AppController, AppOptions
 from quayside.core.errors import QuaysideError
+from quayside.ui.branding import application_icon, declare_windows_app_id
 from quayside.ui.main_window import MainWindow
 from quayside.ui.theme import apply_theme
 
@@ -57,11 +58,16 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
     if isinstance(existing, QApplication):
         return existing
 
+    # Before the QApplication exists, so the first window the shell sees already belongs to this
+    # application rather than to the Python interpreter every other script also runs under.
+    declare_windows_app_id()
+
     app = QApplication(list(argv) if argv is not None else [])
     app.setApplicationName(APPLICATION_NAME)
     app.setApplicationDisplayName(APPLICATION_NAME)
     app.setOrganizationName(ORGANIZATION_NAME)
     app.setApplicationVersion(__version__)
+    app.setWindowIcon(application_icon())
     return app
 
 

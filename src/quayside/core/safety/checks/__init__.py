@@ -21,14 +21,25 @@ from quayside.core.safety.checks.base import (
     passed,
     warn,
 )
-from quayside.core.safety.checks.registry import ALL_CHECKS, CHECK_NAMES, run_preflight
+from quayside.core.safety.checks.dns import check_dns_resolves, dns_verdict
+from quayside.core.safety.checks.registry import (
+    ALL_CHECKS,
+    CHECK_NAMES,
+    DNS_CHECK_NAMES,
+    DNS_CHECKS,
+    run_preflight,
+)
 
 __all__ = [
     "ALL_CHECKS",
     "CHECK_NAMES",
+    "DNS_CHECK_NAMES",
+    "DNS_CHECKS",
     "CheckContext",
     "PreflightCheck",
+    "check_dns_resolves",
     "check_result",
+    "dns_verdict",
     "fail",
     "passed",
     "run_preflight",

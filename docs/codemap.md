@@ -26,6 +26,7 @@ Data model — the vocabulary every other layer speaks.
 | `inventory.py` | The parsed form of the read-only inventory the PowerShell collector returns from a server. | `inventory`, `snapshot`, `iis`, `port-conflict`, `ssl`, `value-object` |
 | `plan.py` | The shape of a deployment plan: ordered steps, the gates they need, and what happened when they ran. | `planning`, `plan`, `step`, `gate`, `risk`, `content-hash` |
 | `project.py` | The local side of a deployment: the Next.js project on disk, its build, and the zip that comes out of it. | `nextjs`, `standalone`, `build`, `artifact`, `value-object` |
+| `project_profile.py` | One site, remembered: which server, which project on disk, and what it becomes over there. | `deployment`, `project`, `server-profile`, `configuration`, `value-object`, `immutability`, `timestamp` |
 | `server.py` | How to reach one Windows Server target: address, ports, transport preference, and timeouts. | `server-profile`, `connection-settings`, `transport`, `credentials`, `value-object` |
 
 ## `src/quayside/core/transport/`
@@ -127,6 +128,7 @@ Core — remaining engine modules.
 
 | Module | Purpose | Tags |
 |---|---|---|
+| `config/deployments.py` | Saved projects on disk: one JSON file per site, in a directory that is safe to read aloud. | `deployment`, `project`, `configuration`, `serialization`, `json`, `filesystem`, `security`, `windows` |
 | `config/profiles.py` | Saved deployment targets on disk, in a file that is safe to read aloud. | `server-profile`, `configuration`, `serialization`, `json`, `filesystem`, `security`, `windows` |
 | `credentials/store.py` | Passwords in Windows Credential Manager, and the two things that must never go in beside them. | `credentials`, `keyring`, `security`, `secrets`, `windows`, `error-handling`, `validation` |
 | `dns/records.py` | The DNS records a deployment needs, derived from what it asked IIS to bind. | `dns`, `a-record`, `cname`, `host-header`, `deployment-spec`, `presentation`, `side-effect-free` |
@@ -140,7 +142,7 @@ Controllers — adapting core callbacks into Qt signals.
 
 | Module | Purpose | Tags |
 |---|---|---|
-| `app_controller.py` | The service container the whole interface is built around, and the seam that makes it demoable. | `controllers`, `gui`, `transport`, `scenario`, `configuration` |
+| `app_controller.py` | The service container the whole interface is built around, and the seam that makes it demoable. | `controllers`, `gui`, `transport`, `scenario`, `configuration`, `project` |
 | `connection_controller.py` | Choosing a target, opening a channel to it, and saying in five lines what came back. | `controllers`, `gui`, `transport`, `credentials`, `connectivity`, `server-profile`, `safety-check` |
 | `dashboard_controller.py` | The deployments stage: what this tool put on a server, and everything an operator may do to it. | `controllers`, `ownership-registry`, `drift-detection`, `rollback`, `health`, `journal`, `gui`, `pyside6` |
 | `dashboard_state.py` | The dashboard's Qt-free half: one reading of a server, what it renders to, and what it proposes. | `controllers`, `ownership-registry`, `drift-detection`, `rollback`, `health`, `journal`, `presentation` |
@@ -148,6 +150,7 @@ Controllers — adapting core callbacks into Qt signals.
 | `dns_controller.py` | Looking up where a deployment's host names currently point, and rendering the answer as a table. | `controllers`, `dns`, `resolution`, `gui`, `pyside6`, `execution`, `presentation` |
 | `inventory_controller.py` | Reading a server's own account of itself, and turning it into rows a table can draw. | `controllers`, `inventory`, `snapshot`, `port-conflict`, `ownership-registry`, `presentation`, `gui` |
 | `logbus.py` | The batching buffer between a chatty deployment and a text widget that cannot keep up. | `controllers`, `gui`, `pyside6`, `aggregation`, `timing`, `redaction`, `secrets` |
+| `project_controller.py` | The saved-project list, the one that is open, and the sentences the launch screen shows about them. | `controllers`, `gui`, `project`, `deployment`, `configuration`, `presentation` |
 | `workers.py` | Running one core call on a pool thread and republishing its callbacks as Qt signals. | `controllers`, `gui`, `pyside6`, `execution`, `error-handling` |
 
 ## `src/quayside/ui/`
@@ -156,6 +159,7 @@ UI — views only, no business logic.
 
 | Module | Purpose | Tags |
 |---|---|---|
+| `branding.py` | The application's identity: its icon, its window title, and the bar that carries them. | `gui`, `branding`, `icon`, `windows`, `presentation`, `title-bar` |
 | `main_window.py` | The application shell: a left-hand nav, a stack of pages, and the log everything writes to. | `gui`, `pyside6`, `layout`, `navigation`, `controllers` |
 | `pages/connections_page.py` | Pick a target, describe how to reach it, and find out what answered. | `gui`, `pyside6`, `layout`, `server-profile`, `credentials`, `connectivity`, `ux` |
 | `pages/deploy/apply_page.py` | Stage five: confirm the gates, run the plan, and unwind it if a step goes wrong. | `gui`, `pyside6`, `execution`, `apply`, `gate`, `confirmation`, `rollback`, `journal`, `step-status`, `layout` |
@@ -168,9 +172,13 @@ UI — views only, no business logic.
 | `pages/dns_page.py` | Where the names point now, where they have to point, and the reason the two can disagree for hours. | `gui`, `pyside6`, `dns`, `layout`, `ux`, `navigation`, `presentation` |
 | `pages/inventory_page.py` | What is already on the server, laid out so that "we are a guest here" is the first thing you read. | `gui`, `pyside6`, `layout`, `inventory`, `port-conflict`, `ux`, `navigation` |
 | `pages/settings_page.py` | The values a deployment starts from, the credentials on this machine, and what the tool refuses. | `gui`, `pyside6`, `layout`, `configuration`, `credentials`, `banned-operation`, `safety`, `ux` |
+| `pages/setup/page.py` | The guided walkthrough: eight steps that teach a concept before asking the question it belongs to. | `gui`, `pyside6`, `navigation`, `layout`, `project`, `deployment`, `ux`, `workflow` |
+| `pages/setup/steps.py` | The eight steps of the guided setup: what each one teaches, what it asks, and when it says no. | `gui`, `ux`, `documentation`, `deployment`, `project`, `host-header`, `binding`, `ownership-registry` |
+| `pages/welcome_page.py` | The launch screen: start a project, continue the last one, or open one of the saved ones. | `gui`, `pyside6`, `layout`, `project`, `deployment`, `navigation`, `ux` |
 | `theme.py` | One dark theme for the whole application: the Fusion style, a palette, and a stylesheet. | `gui`, `pyside6`, `design`, `contrast`, `accessibility`, `presentation` |
 | `widgets/check_list.py` | The preflight verdicts, one row each, with the evidence folded away and the warnings acceptable. | `gui`, `pyside6`, `preflight`, `safety-check`, `severity`, `evidence`, `remediation`, `approval`, `layout` |
 | `widgets/evidence_table.py` | A read-only table of evidence: columns, rows, a sentence above them, and a colour per cell. | `gui`, `pyside6`, `presentation`, `layout`, `evidence`, `accessibility` |
+| `widgets/explainer.py` | Teach, then ask: a heading, a short explanation, an optional consequence, and the input beneath. | `gui`, `pyside6`, `ui-component`, `layout`, `presentation`, `ux`, `accessibility`, `severity` |
 | `widgets/gate_dialog.py` | The typed confirmation: read what is about to happen, then type the name of the thing it happens to. | `gui`, `pyside6`, `gate`, `confirmation`, `approval`, `safety`, `server-global`, `ux` |
 | `widgets/health_badge.py` | A pill that says whether one deployed site is answering, in the colour that verdict carries. | `gui`, `pyside6`, `presentation`, `health`, `contrast`, `accessibility` |
 | `widgets/log_pane.py` | The scrolling output view: read-only, bounded, monospaced, and updated once per batch. | `gui`, `pyside6`, `presentation`, `aggregation`, `layout` |
@@ -247,7 +255,9 @@ Test suites and fixtures.
 | `gui/test_dns_page.py` | The DNS stage: what it shows, what it refuses to do on its own, and what it always says. | `gui-tests`, `pyside6`, `offscreen`, `dns`, `resolution`, `screenshots` |
 | `gui/test_inventory_page.py` | The inventory page against the modelled nine-site estate: what it shows and what it refuses to. | `gui-tests`, `pyside6`, `offscreen`, `inventory`, `port-conflict`, `screenshots`, `scenario` |
 | `gui/test_settings_page.py` | The settings page: what an operator may change, what they may not, and what is never displayed. | `gui-tests`, `pyside6`, `offscreen`, `configuration`, `credentials`, `banned-operation`, `screenshots` |
+| `gui/test_setup_page.py` | The guided walkthrough: what each step teaches, what it refuses, and what it finally writes. | `gui-tests`, `pyside6`, `offscreen`, `project`, `deployment`, `navigation`, `screenshots` |
 | `gui/test_shell.py` | The application shell: construction, navigation, batched output, and the simulated seam. | `gui-tests`, `pyside6`, `offscreen`, `screenshots`, `scenario` |
+| `gui/test_welcome_page.py` | The launch screen: the empty invitation, continuing, opening, removing, and the nav it unlocks. | `gui-tests`, `pyside6`, `offscreen`, `project`, `deployment`, `navigation`, `screenshots` |
 | `unit/test_banned.py` | The banned-operation lint must refuse the operations that break other people's sites. | `unit-tests`, `safety`, `banned-operation`, `veto`, `security` |
 | `unit/test_checks_capability.py` | The two checks that ask whether the machinery this deployment depends on is already on the box. | `unit-tests`, `safety`, `preflight`, `httpplatform`, `global-module`, `node`, `nvm`, `gate`, `veto` |
 | `unit/test_checks_collision.py` | The six checks that answer "would this deployment take something that already belongs to someone". | `unit-tests`, `safety`, `preflight`, `site`, `binding`, `host-header`, `stopped-site`, `port-conflict`, `sni` |
@@ -263,6 +273,7 @@ Test suites and fixtures.
 | `unit/test_inventory_registry.py` | The port registry: what is free, what collides, and — above all — on what evidence. | `unit-tests`, `port-conflict`, `stale-reservation`, `stopped-site`, `excluded-port-range`, `http-sys` |
 | `unit/test_localbuild.py` | The local build pipeline, exercised end to end against a fabricated Next.js project. | `unit-tests`, `build`, `nextjs`, `standalone`, `artifact`, `package-manager` |
 | `unit/test_ownership.py` | The ownership registry decides what may be touched, so its "no" must be reliable. | `unit-tests`, `safety`, `ownership-registry`, `drift-detection`, `serialization` |
+| `unit/test_project_profiles.py` | Deployment profiles and the directory they live in: what is stored, and what is refused. | `unit-tests`, `project`, `deployment`, `configuration`, `json`, `security`, `filesystem`, `timestamp` |
 | `unit/test_redaction.py` | The redactor is the last thing between a stranger's production credentials and a screenshot. | `unit-tests`, `security`, `secrets`, `redaction`, `sanitization`, `regression` |
 | `unit/test_simulator.py` | The simulated server: that it remembers, that it refuses, and that it never guesses. | `unit-tests`, `test-infrastructure`, `iis`, `http-sys`, `port-conflict`, `tar`, `rollback`, `enforcement` |
 | `unit/test_steps.py` | The step contract, and every deployment step, driven against the modelled server. | `unit-tests`, `step`, `execution`, `rollback`, `verification`, `iis`, `junction`, `safety`, `enforcement` |
@@ -274,4 +285,4 @@ Test suites and fixtures.
 
 ---
 
-145 modules indexed.
+156 modules indexed.

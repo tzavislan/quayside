@@ -61,6 +61,8 @@ reintroduce the variant.
 | `gate` | `gates`, `approval-gate` | Matches `GateId` in the model |
 | `headless-qt` | `headless` | `headless` alone reads as server-side rendering |
 | `content-hash` | `hash`, `plan-hash` | Matches the field name on `DeploymentPlan` |
+| `ui-primitive` | `primitive` | Bare `primitive` reads as a scalar type |
+| `canonical` | `canonical-url` | The concept is canonicality; the URL is what it is expressed as |
 
 ---
 
@@ -77,6 +79,7 @@ Tags that describe what a piece of code *is*, independent of domain.
 | `lookup` | Indexed retrieval from a collection |
 | `presentation` | Renders a value for a human — a label, a summary line, a formatted size |
 | `normalization` | Canonicalises input so equal things compare equal |
+| `comparison` | Decides whether two normalised values are the same thing, and reports how they differ |
 | `aggregation` | Combines many results into one |
 | `summary` | A one-line or counted overview of a larger structure |
 | `data-layer` | Defines shared types the rest of the system is written against |
@@ -107,6 +110,7 @@ Tags that describe what a piece of code *is*, independent of domain.
 | `timestamp`, `datetime`, `timezone`, `timing` | Time values, their normalisation, and duration measurement |
 | `path`, `filesystem`, `traversal` | Filesystem locations and walking them |
 | `cache` | Memoised expensive lookups |
+| `threading` | Work moved off the calling thread, and the deadline that abandons it |
 | `iteration` | Walks a collection as its main job |
 | `command` | Builds a command string for something else to run |
 | `windows` | Behaviour that exists only because the target is Windows |
@@ -222,6 +226,18 @@ Tags that describe what a piece of code *is*, independent of domain.
 | `msi` | Installer packages, including the HttpPlatformHandler one |
 | `install` | Installing a runtime or module |
 | `dump` | Reading a supervisor's state without disturbing it |
+
+## DNS
+
+The one fact about a deployment that does not live on the server. See
+[`src/quayside/core/dns/README.md`](../src/quayside/core/dns/README.md).
+
+| Tag | Meaning |
+|---|---|
+| `dns` | Where a hostname points, as opposed to what the server is doing |
+| `resolution` | Performing a lookup and reporting the three outcomes it can have: addresses, no address record, or a lookup that did not complete |
+| `a-record` | An address record — `A` for IPv4, `AAAA` for IPv6 |
+| `cname` | An alias record, and the rule that `www` follows the apex through one rather than repeating its address |
 
 ## Safety
 
@@ -364,6 +380,109 @@ Tags that describe what a piece of code *is*, independent of domain.
 | `threat-model` | States what is protected and from what |
 | `licensing`, `lgpl`, `distribution` | Licence obligations and how the project ships |
 | `codemap`, `module-index` | The per-module index in `codemap.md` |
+
+---
+
+## Website
+
+The `zavventures` marketing site is a separate repository with a separate technology
+stack, so its vocabulary is grouped here rather than scattered through the engine
+sections above. Cross-cutting tags — `validation`, `error-handling`, `presentation`,
+`security`, `types` — are shared with the rest of this file and are not repeated.
+
+### Framework and rendering
+
+| Tag | Meaning |
+|---|---|
+| `app-router` | Next.js App Router conventions — the file-based route tree, not the pages router |
+| `root-layout` | The document shell every route renders inside |
+| `routing` | Which URLs exist and how a request reaches a component |
+| `dynamic-route` | A segment with a parameter, and the request-time resolution that makes it more than a static file |
+| `static-generation` | Pre-rendering a route at build time, including `generateStaticParams` |
+| `standalone-output` | The `output: "standalone"` build and the self-contained `server.js` it emits |
+| `build-config` | Build-time configuration that changes what the deploy receives |
+| `client-component` | A component that must run in the browser, with the reason it must |
+| `state` | Component state and the interaction that changes it |
+| `submit-handler` | What happens when a form is submitted |
+| `metadata-routes` | The file conventions Next turns into `sitemap.xml`, `robots.txt`, and image endpoints |
+| `error-boundary` | The component that renders in place of a subtree that threw |
+| `not-found` | The 404 response and the page that renders it |
+
+### SEO and structured data
+
+| Tag | Meaning |
+|---|---|
+| `seo` | Anything whose purpose is how the page appears to a search engine |
+| `metadata` | Title, description, and the tags derived from them |
+| `canonical` | The single authoritative address for a page, and the origin it resolves against |
+| `url` | Constructing or normalising an address |
+| `sitemap` | The generated list of indexable URLs |
+| `robots-txt` | Crawler directives at the site root |
+| `crawling` | What a crawler is permitted or asked to do |
+| `open-graph` | Open Graph tags and the card they produce |
+| `social-preview` | The rendered image a social client shows for a link |
+| `twitter-card` | The Twitter/X card variant of the same |
+| `image-generation` | Drawing an image at build or request time rather than shipping a file |
+| `next-og`, `satori` | The `next/og` renderer, and the CSS subset it actually supports |
+| `structured-data` | Machine-readable description of the page's subject |
+| `json-ld` | The `application/ld+json` serialisation of it |
+| `schema-org` | The schema.org vocabulary the documents are written in |
+| `organization`, `website`, `breadcrumb` | The specific schema.org types published |
+| `escaping` | Neutralising characters that would otherwise break out of their context |
+
+### Content and copy
+
+| Tag | Meaning |
+|---|---|
+| `content` | The copy layer — strings kept out of the components that render them |
+| `copy` | Prose written for a reader, as opposed to structured data |
+| `site-data` | A module holding the site's own content collections |
+| `site-constants` | Brand facts: name, domain, address, social profiles |
+| `branding` | The visible identity — wordmark, logo, name |
+| `marketing` | Written to persuade rather than to inform |
+| `services` | The consulting offerings, as a subject |
+| `portfolio`, `case-study`, `case-studies` | Delivered engagements, one record, and the collection |
+| `about`, `contact`, `home` | The subject areas, as distinct from the routes that display them |
+| `biography`, `principles`, `capabilities`, `tech-stack` | The about-page content groups |
+| `engagement`, `terms` | How work is bought, and the commercial conditions |
+| `qualification` | Copy whose job is to filter enquiries before they arrive |
+| `conversion` | Copy or layout aimed at getting the reader to act |
+| `faq` | Questions answered before they are asked |
+| `related` | Selecting other entries to offer alongside the current one |
+| `result` | A measured outcome attached to a case study (shared with the engine's `result`) |
+
+### Routes
+
+| Tag | Meaning |
+|---|---|
+| `home-page`, `services-page`, `portfolio-page`, `about-page`, `contact-page` | One tag per route file, so a search reaches the page rather than everything about its subject |
+
+### Components and layout
+
+| Tag | Meaning |
+|---|---|
+| `ui-component` | A composed, content-aware component |
+| `ui-primitive` | A layout or presentation building block with no content knowledge |
+| `container`, `section`, `hero`, `card` | The named layout pieces |
+| `typography`, `headings` | Type scale and measure, and heading rank as document structure |
+| `responsive` | Behaviour that changes with viewport width |
+| `header`, `footer` | The site chrome above and below every page |
+| `logo`, `svg` | The mark, and inline vector graphics generally |
+| `call-to-action` | An element whose purpose is to prompt the next step |
+| `links`, `lists` | Anchors and their semantics; list markup chosen for what it announces |
+| `forms`, `contact-form` | Form markup and validation, and the enquiry form specifically |
+| `contact-details`, `social`, `social-links` | The address block and the profile links |
+
+### Accessibility
+
+| Tag | Meaning |
+|---|---|
+| `landmarks` | `header`, `main`, `footer`, `nav` and the structure a screen reader navigates by |
+| `skip-link` | The first focusable element, jumping past the chrome |
+| `aria` | ARIA attributes generally |
+| `aria-current` | Marking the active navigation destination |
+| `aria-live` | A region announced when its contents change |
+
 
 ---
 

@@ -12,10 +12,15 @@ contract still forbids it — but a bug in one check must not silently remove se
 the report. A check that raises is converted into a FAIL naming the check, because "this check is
 broken" and "this check passed" must never look the same.
 
-TAGS: safety, preflight, safety-check, registry, aggregation, reporting
+`DNS_CHECKS` sits beside them rather than among them. It holds the one check whose subject is not
+the server, and which by design can never FAIL; the comment above it says why that keeps it out of
+the gating suite.
+
+TAGS: safety, preflight, safety-check, registry, aggregation, reporting, dns
 LINKS:
 - src/quayside/core/safety/checks/base.py — the contract every entry here implements
 - src/quayside/core/models/checks.py — PreflightReport, which aggregates the verdicts
+- src/quayside/core/safety/checks/dns.py — dns-resolves, and the argument for it warning only
 - docs/safety-model.md — section 3, the canonical table of eighteen
 """
 
@@ -45,6 +50,7 @@ from quayside.core.safety.checks.currency import (
     check_snapshot_freshness,
     check_standalone_build,
 )
+from quayside.core.safety.checks.dns import check_dns_resolves
 from quayside.core.safety.checks.environment import (
     check_elevation,
     check_iis_present,
@@ -53,7 +59,7 @@ from quayside.core.safety.checks.environment import (
     check_transport_health,
 )
 
-__all__ = ["ALL_CHECKS", "CHECK_NAMES", "run_preflight"]
+__all__ = ["ALL_CHECKS", "CHECK_NAMES", "DNS_CHECKS", "DNS_CHECK_NAMES", "run_preflight"]
 
 CheckFunction = Callable[[CheckContext], CheckResult]
 
@@ -102,6 +108,26 @@ CHECK_NAMES: tuple[str, ...] = (
     "snapshot-freshness",
     "ownership-drift",
 )
+
+# `dns-resolves` implements the same contract as the eighteen above and is deliberately not one
+# of them. Two reasons, and the first is the load-bearing one:
+#
+# It can never FAIL, so it gates nothing. The eighteen are the suite whose worst verdict decides
+# whether a plan may be built at all; a member that is structurally incapable of blocking would
+# dilute what membership means. Deploying before the record is moved is a correct sequence, so a
+# blocking DNS verdict would refuse correct work — see checks/dns.py for the argument in full.
+#
+# It is also the only check about something other than the target machine, and the number
+# eighteen is quoted in the safety model, the README, the interface and the suite. Promoting this
+# to a nineteenth is a one-line change here plus one to CHECK_NAMES, and it means updating each
+# of those places in the same breath.
+#
+# It runs from the DNS stage, which resolves the names and reaches the same verdict through
+# `dns_verdict`. Passing it to `run_preflight(context, checks=DNS_CHECKS)` produces a report of
+# its own for any caller that wants one.
+DNS_CHECKS: tuple[CheckFunction, ...] = (check_dns_resolves,)
+
+DNS_CHECK_NAMES: tuple[str, ...] = ("dns-resolves",)
 
 
 def _safely(check: CheckFunction, context: CheckContext) -> CheckResult:

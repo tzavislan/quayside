@@ -382,6 +382,9 @@ class Journal:
             raise JournalError(
                 f"{kind!r} is not a journal record kind. Use one of: {', '.join(RECORD_KINDS)}."
             )
+        # `kind` is this function's own positional parameter, so a payload field of that name
+        # collides at call binding and raises TypeError before this body runs — the overlap check
+        # below structurally cannot see it. A step's kind is written as `stepKind` for that reason.
         overlap = _ENVELOPE_KEYS.intersection(data)
         if overlap:
             raise JournalError(
@@ -461,7 +464,7 @@ class Journal:
             stepId=step.id,
             ordinal=ordinal,
             title=step.title,
-            kind=step.kind.value,
+            stepKind=step.kind.value,
             risk=step.risk.value,
             target=step.target.value,
             gate=step.gate.value if step.gate else "",

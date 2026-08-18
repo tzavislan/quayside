@@ -40,7 +40,15 @@ pytestmark = pytest.mark.gui
 # A command the simulated transport recognises as an invocation of the collector.
 COLLECTOR_COMMAND = r"& 'C:\quayside\tools\inventory.ps1'"
 
-EXPECTED_KEYS = ("connections", "inventory", "deploy", "deployments", "settings")
+EXPECTED_KEYS = (
+    "welcome",
+    "connections",
+    "inventory",
+    "dns",
+    "deploy",
+    "deployments",
+    "settings",
+)
 UNBUILT_KEYS = ("deploy", "deployments", "settings")
 
 
@@ -98,14 +106,14 @@ def themed(qapp: QApplication) -> Iterator[QApplication]:
 
 def test_the_window_registers_every_pipeline_stage(window: MainWindow) -> None:
     """
-    All five stages appear in the nav and the stack, in pipeline order.
+    Every stage appears in the nav and the stack, in pipeline order.
 
     TAGS: gui-tests, navigation, layout
     """
     assert window.page_keys == EXPECTED_KEYS
     assert window.nav.count() == len(EXPECTED_KEYS)
     assert window.stack.count() == len(EXPECTED_KEYS)
-    assert window.current_page_key == "connections"
+    assert window.current_page_key == "welcome"
     assert [spec.key for spec in PAGE_SPECS] == list(EXPECTED_KEYS)
 
 
@@ -502,7 +510,12 @@ def test_build_shell_produces_a_connected_simulated_session(qtbot: object) -> No
     qtbot.addWidget(shell)
 
     assert built.is_connected
-    assert "simulated: crowded" in shell.windowTitle()
+    # The title names the scenario, says it is simulated, and ends with the application name.
+    # Asserted by meaning rather than exact wording, so rephrasing it is not a test change.
+    title = shell.windowTitle()
+    assert "crowded" in title
+    assert "simulated" in title.casefold()
+    assert title.endswith("quayside")
     assert built.options.simulated is True
     built.shutdown()
 

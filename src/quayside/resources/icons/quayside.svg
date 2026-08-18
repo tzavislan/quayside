@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="quayside">
+  <!--
+    A quay: the edge you tie up against. The mark is the mooring bollard and the deck line,
+    because that is the whole idea of the tool - a fixed, known point that something arrives
+    at safely, next to water that was already there.
+
+    Drawn on a 256 grid with no stroke thinner than 12px, so nothing disappears at 16x16.
+    Colours are the DARK palette in ui/theme.py; if that changes, change these to match.
+  -->
+  <rect width="256" height="256" rx="56" fill="#12161c"/>
+  <rect x="10" y="10" width="236" height="236" rx="48" fill="none" stroke="#2c3542" stroke-width="4"/>
+
+  <!-- The deck: the quay edge itself, and the one horizontal everything else sits on. -->
+  <rect x="34" y="140" width="188" height="18" rx="9" fill="#e6ebf2"/>
+
+  <!-- The bollard. Wider at the cap, as a real one is, so it reads as an object at 16px. -->
+  <rect x="106" y="74" width="44" height="70" rx="10" fill="#4f9cf9"/>
+  <rect x="92"  y="58" width="72" height="26" rx="13" fill="#6fb0ff"/>
+
+  <!-- Water: two lines below the deck. Shorter second line keeps it from reading as a stack. -->
+  <rect x="46"  y="184" width="164" height="14" rx="7" fill="#26405e"/>
+  <rect x="74"  y="212" width="108" height="14" rx="7" fill="#1f3350"/>
+</svg>

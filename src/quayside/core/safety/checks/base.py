@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+from quayside.core.dns import HostResolution
 from quayside.core.models import (
     CheckResult,
     DeploymentSpec,
@@ -82,6 +83,12 @@ class CheckContext:
     # bind with an access error and nothing in any conflict table to point at, so the ranges have
     # to reach the port check explicitly - the snapshot does not carry them.
     excluded_port_ranges: tuple[tuple[int, int], ...] = ()
+    # What each of the deployment's host names currently resolves to, keyed by the lowercased
+    # name. DNS is the one fact about a deployment that is not on the server, and resolving it is
+    # I/O, so it arrives here already looked up - exactly as transport_probe does. An empty
+    # mapping means nobody has asked yet, which `dns-resolves` reports as unchecked rather than
+    # as pointing elsewhere.
+    dns_resolution: Mapping[str, HostResolution] = field(default_factory=dict)
 
     @property
     def snapshot_age_seconds(self) -> float | None:

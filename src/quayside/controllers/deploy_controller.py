@@ -59,16 +59,16 @@ from quayside.controllers.app_controller import AppController
 from quayside.controllers.inventory_controller import collect_snapshot
 from quayside.controllers.workers import WorkerSignals
 from quayside.core import errors
-from quayside.core.executor import STEP_STARTED, Journal, JournalRecord, PlanExecutor
+from quayside.core.executor import Journal, JournalRecord, PlanExecutor
 from quayside.core.localbuild import build_standalone, detect_project, package_release
 from quayside.core.models import (
     ApplyResult,
     BindingRequest,
     BuildResult,
+    DeploymentRecord,
     DeploymentSpec,
     InventorySnapshot,
     NextProject,
-    PlanStep,
     PreflightReport,
     ReleaseArtifact,
     SslFlags,
@@ -424,16 +424,13 @@ class JournalledApply(Journal):
     per record, on the same call that put the record on disk, so the apply page renders step status
     from the durable record rather than from parsed log lines.
 
-    `step_started` is overridden because the inherited one cannot run. It passes `kind=` — the step
-    family — into `Journal.append(kind, **data)`, whose first parameter is the *record* kind, which
-    is a `TypeError` before the payload is even examined; and `append` rejects a payload field named
-    `kind` in any case. The step family is written as `stepKind` here so the record carries it, and
-    every field a journal reader consults (`stepId` above all) is unchanged. Remove this override
-    once `core/executor/journal.py` is fixed.
+    Only `append` is overridden, and deliberately only `append`: it is the single write path every
+    typed helper on the base class funnels through, so one override republishes all seven record
+    kinds. A subclass that tapped the helpers instead would go stale the day an eighth is added.
 
     TAGS: controllers, journal, execution, step, write-ahead, audit-trail
     LINKS:
-    - src/quayside/core/executor/journal.py — the base class, and the defect this works around
+    - src/quayside/core/executor/journal.py — the base class, and the sole write path tapped here
     """
 
     def __init__(
@@ -459,25 +456,6 @@ class JournalledApply(Journal):
         self._on_record(record)
         return record
 
-    def step_started(self, step: PlanStep, ordinal: int) -> JournalRecord:
-        """
-        Record what is about to be attempted, before it is attempted.
-
-        TAGS: controllers, journal, write-ahead, step, command-preview
-        """
-        return self.append(
-            STEP_STARTED,
-            stepId=step.id,
-            ordinal=ordinal,
-            title=step.title,
-            stepKind=step.kind.value,
-            risk=step.risk.value,
-            target=step.target.value,
-            gate=step.gate.value if step.gate else "",
-            reversible=step.reversible,
-            commands=list(step.command_previews),
-        )
-
 
 @dataclass(frozen=True, slots=True)
 class ApplyOutcome:
@@ -493,6 +471,49 @@ class ApplyOutcome:
     result: ApplyResult
     executor: PlanExecutor
     journal_path: Path
+
+
+def claim_for_apply(
+    ownership: OwnershipRegistry, spec: DeploymentSpec
+) -> OwnershipRegistry:
+    """
+    Ensure the registry claims the site this plan creates, so the lint permits our own steps.
+
+    Without this the tool refuses itself. The executor lints every command against the registry,
+    and a fresh deploy's own `appcmd start site` and `Restart-WebAppPool` read as mutations of an
+    object nobody owns — so the apply creates the site, creates the pool, uploads the release, and
+    then aborts at the first command that touches what it just built.
+
+    The claim is made here rather than after a successful apply because ownership is established by
+    the act of creating the object, not by the deployment finishing. A run that fails halfway has
+    still created a site, and the registry has to say so or the unwind cannot touch it either.
+
+    Nothing is adopted: if a site of that name already exists and is not ours, `site-name-collision`
+    has already FAILed and no plan was produced. This only ever claims something the plan itself
+    brings into existence.
+
+    TAGS: safety, ownership-registry, execution, apply, veto
+    """
+    if ownership.owns_site(spec.site_name):
+        return ownership
+
+    # The record carries the registry's own profile id rather than the spec's. A registry is
+    # per-server and refuses a record naming a different one, and the two can legitimately differ
+    # in spelling while meaning the same target. Letting that mismatch raise here would abort the
+    # apply from inside a worker thread, which surfaces as a deployment that simply stops.
+    record = DeploymentRecord(
+        server_profile_id=ownership.server_profile_id,
+        site_name=spec.site_name,
+        app_pool_name=spec.app_pool_name,
+        deploy_root=spec.deploy_root,
+    )
+    try:
+        return ownership.claim(record)
+    except errors.OwnershipError:
+        # Already claimed by a concurrent path, or otherwise unclaimable. The lint will refuse the
+        # steps and the apply will stop with an explanation, which is the correct failure — far
+        # better than an unhandled exception with no verdict attached.
+        return ownership
 
 
 def run_apply(
@@ -520,7 +541,7 @@ def run_apply(
     report = on_progress if on_progress is not None else _discard
     context = StepContext(
         spec=spec,
-        ownership=ownership,
+        ownership=claim_for_apply(ownership, spec),
         release_id=release_id,
         transport=transport,
         progress=report,
