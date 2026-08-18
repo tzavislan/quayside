@@ -68,8 +68,9 @@ Safety — preflight checks, bans, ownership, gates.
 | `checks/capability.py` | Platform capability checks: is the machinery this deployment depends on actually present? | `safety`, `preflight`, `safety-check`, `httpplatform`, `node`, `iis`, `gate` |
 | `checks/collision.py` | Collision checks: would this deployment take something that already belongs to someone else? | `safety`, `preflight`, `safety-check`, `port-conflict`, `binding`, `sni`, `certificate`, `path-overlap` |
 | `checks/currency.py` | Capacity, coexistence, payload and currency: the five checks that do not fit the other groups. | `safety`, `preflight`, `disk-space`, `arr`, `standalone`, `staleness`, `change-token`, `drift-detection` |
+| `checks/dns.py` | `dns-resolves`: does the name in the binding actually point at this server? | `safety`, `preflight`, `safety-check`, `dns`, `resolution`, `host-header`, `severity` |
 | `checks/environment.py` | Environment and transport checks: can we work on this machine at all, and can we trust what it says? | `safety`, `preflight`, `safety-check`, `elevation`, `powershell`, `transport`, `iis` |
-| `checks/registry.py` | The ordered suite of eighteen checks, and the runner that produces a report from them. | `safety`, `preflight`, `safety-check`, `registry`, `aggregation`, `reporting` |
+| `checks/registry.py` | The ordered suite of eighteen checks, and the runner that produces a report from them. | `safety`, `preflight`, `safety-check`, `registry`, `aggregation`, `reporting`, `dns` |
 | `gates.py` | Gates: the consequential-but-legitimate actions that need a human to type something exact. | `safety`, `gate`, `confirmation`, `risk`, `planning`, `veto` |
 | `ownership.py` | The ownership registry: the record of what this tool created, and therefore what it may touch. | `safety`, `ownership-registry`, `drift-detection`, `source-of-truth`, `serialization`, `deployment` |
 
@@ -128,6 +129,8 @@ Core — remaining engine modules.
 |---|---|---|
 | `config/profiles.py` | Saved deployment targets on disk, in a file that is safe to read aloud. | `server-profile`, `configuration`, `serialization`, `json`, `filesystem`, `security`, `windows` |
 | `credentials/store.py` | Passwords in Windows Credential Manager, and the two things that must never go in beside them. | `credentials`, `keyring`, `security`, `secrets`, `windows`, `error-handling`, `validation` |
+| `dns/records.py` | The DNS records a deployment needs, derived from what it asked IIS to bind. | `dns`, `a-record`, `cname`, `host-header`, `deployment-spec`, `presentation`, `side-effect-free` |
+| `dns/resolver.py` | Asking the system resolver where a name points, and reporting the answer without judging it. | `dns`, `resolution`, `timeout`, `threading`, `error-handling`, `defensive` |
 | `errors.py` | The exception hierarchy the engine raises, and the boundary rule that governs it. | `errors`, `exceptions`, `core`, `boundary`, `error-handling` |
 | `util/redaction.py` | Scrubbing credentials out of text that a server said, on its way to a screen or a file. | `security`, `secrets`, `redaction`, `sanitization`, `allowlist`, `defense-in-depth`, `command-line` |
 
@@ -142,6 +145,7 @@ Controllers — adapting core callbacks into Qt signals.
 | `dashboard_controller.py` | The deployments stage: what this tool put on a server, and everything an operator may do to it. | `controllers`, `ownership-registry`, `drift-detection`, `rollback`, `health`, `journal`, `gui`, `pyside6` |
 | `dashboard_state.py` | The dashboard's Qt-free half: one reading of a server, what it renders to, and what it proposes. | `controllers`, `ownership-registry`, `drift-detection`, `rollback`, `health`, `journal`, `presentation` |
 | `deploy_controller.py` | The five deployment stages as one controller: detect, build, check, plan, apply, unwind. | `controllers`, `gui`, `deployment`, `planning`, `preflight`, `execution`, `rollback`, `gate`, `journal` |
+| `dns_controller.py` | Looking up where a deployment's host names currently point, and rendering the answer as a table. | `controllers`, `dns`, `resolution`, `gui`, `pyside6`, `execution`, `presentation` |
 | `inventory_controller.py` | Reading a server's own account of itself, and turning it into rows a table can draw. | `controllers`, `inventory`, `snapshot`, `port-conflict`, `ownership-registry`, `presentation`, `gui` |
 | `logbus.py` | The batching buffer between a chatty deployment and a text widget that cannot keep up. | `controllers`, `gui`, `pyside6`, `aggregation`, `timing`, `redaction`, `secrets` |
 | `workers.py` | Running one core call on a pool thread and republishing its callbacks as Qt signals. | `controllers`, `gui`, `pyside6`, `execution`, `error-handling` |
@@ -161,6 +165,7 @@ UI — views only, no business logic.
 | `pages/deploy/target_page.py` | Stage two: name the site, the pool, the paths and the ports this deployment is asking for. | `gui`, `pyside6`, `deployment-spec`, `binding`, `sni`, `host-header`, `app-pool`, `validation`, `layout` |
 | `pages/deploy/wizard.py` | The deploy wizard: five stages in one direction, and a Next button that is the whole point. | `gui`, `pyside6`, `navigation`, `layout`, `deployment`, `approval`, `veto`, `ux` |
 | `pages/deployments_page.py` | Everything this tool has put on the server, and the four things an operator can do about it. | `gui`, `pyside6`, `layout`, `ownership-registry`, `drift-detection`, `rollback`, `health`, `ux` |
+| `pages/dns_page.py` | Where the names point now, where they have to point, and the reason the two can disagree for hours. | `gui`, `pyside6`, `dns`, `layout`, `ux`, `navigation`, `presentation` |
 | `pages/inventory_page.py` | What is already on the server, laid out so that "we are a guest here" is the first thing you read. | `gui`, `pyside6`, `layout`, `inventory`, `port-conflict`, `ux`, `navigation` |
 | `pages/settings_page.py` | The values a deployment starts from, the credentials on this machine, and what the tool refuses. | `gui`, `pyside6`, `layout`, `configuration`, `credentials`, `banned-operation`, `safety`, `ux` |
 | `theme.py` | One dark theme for the whole application: the Fusion style, a palette, and a stylesheet. | `gui`, `pyside6`, `design`, `contrast`, `accessibility`, `presentation` |
@@ -204,6 +209,7 @@ Repository maintenance tooling.
 
 | Module | Purpose | Tags |
 |---|---|---|
+| `build_exe.py` | Build a standalone Windows executable, for handing quayside to someone without a Python setup. | `tooling`, `packaging`, `distribution`, `pyinstaller`, `lgpl`, `windows` |
 | `bundle_inventory.py` | Concatenate `scripts/collect/*.ps1` into the single shipped `scripts/inventory.ps1`. | `tooling`, `inventory`, `powershell`, `packaging`, `build`, `drift-detection` |
 | `codemap.py` | Generate `docs/codemap.md`, the per-module index of the repository. | `documentation`, `codemap`, `module-index`, `tooling`, `cross-links`, `navigation` |
 | `sanitize_inventory.py` | Turn a real inventory capture into a committable test fixture. | `tooling`, `fixtures`, `sanitization`, `privacy`, `inventory`, `testing` |
@@ -238,6 +244,7 @@ Test suites and fixtures.
 | `gui/test_connections_page.py` | The connections page: saved targets, the credential boundary, and the five verdicts. | `gui-tests`, `pyside6`, `offscreen`, `credentials`, `server-profile`, `connectivity`, `screenshots` |
 | `gui/test_deploy_wizard.py` | The deploy wizard against the modelled estate: what it refuses, and what it will not let past. | `gui-tests`, `pyside6`, `offscreen`, `deployment`, `preflight`, `plan`, `gate`, `rollback`, `screenshots` |
 | `gui/test_deployments_page.py` | The deployments dashboard against the modelled estate: what it lists, and what it refuses to do. | `gui-tests`, `pyside6`, `offscreen`, `ownership-registry`, `drift-detection`, `rollback`, `screenshots` |
+| `gui/test_dns_page.py` | The DNS stage: what it shows, what it refuses to do on its own, and what it always says. | `gui-tests`, `pyside6`, `offscreen`, `dns`, `resolution`, `screenshots` |
 | `gui/test_inventory_page.py` | The inventory page against the modelled nine-site estate: what it shows and what it refuses to. | `gui-tests`, `pyside6`, `offscreen`, `inventory`, `port-conflict`, `screenshots`, `scenario` |
 | `gui/test_settings_page.py` | The settings page: what an operator may change, what they may not, and what is never displayed. | `gui-tests`, `pyside6`, `offscreen`, `configuration`, `credentials`, `banned-operation`, `screenshots` |
 | `gui/test_shell.py` | The application shell: construction, navigation, batched output, and the simulated seam. | `gui-tests`, `pyside6`, `offscreen`, `screenshots`, `scenario` |
@@ -248,6 +255,7 @@ Test suites and fixtures.
 | `unit/test_checks_environment.py` | The five checks that decide whether this server can be worked on, and whether it can be believed. | `unit-tests`, `safety`, `preflight`, `elevation`, `powershell`, `transport`, `openssh`, `exit-code`, `tar` |
 | `unit/test_checks_registry.py` | The suite itself: that all eighteen run, that they are named consistently, and that none can vanish. | `unit-tests`, `safety`, `preflight`, `safety-check`, `aggregation`, `reporting`, `error-handling`, `ordering` |
 | `unit/test_credentials.py` | The credential store and the profile file: what each one holds, and what it refuses. | `unit-tests`, `credentials`, `keyring`, `server-profile`, `security`, `configuration` |
+| `unit/test_dns.py` | The DNS package: what records a deployment needs, what resolves today, and the verdict over both. | `unit-tests`, `dns`, `resolution`, `a-record`, `cname`, `severity`, `safety-check` |
 | `unit/test_gates.py` | A gate is only worth having if the confirmation cannot be satisfied by reflex. | `unit-tests`, `safety`, `gate`, `confirmation`, `veto` |
 | `unit/test_inventory_cache.py` | Snapshot persistence, and the staleness rule that keeps a cached picture from lying. | `unit-tests`, `cache`, `inventory`, `snapshot`, `timestamp`, `elevation`, `filesystem` |
 | `unit/test_inventory_classify.py` | Hosting-pattern classification, and the loopback ports a site's configuration implies. | `unit-tests`, `inventory`, `hosting-pattern`, `web-config`, `proxy-target`, `port-conflict` |
@@ -266,4 +274,4 @@ Test suites and fixtures.
 
 ---
 
-137 modules indexed.
+145 modules indexed.

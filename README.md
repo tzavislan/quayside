@@ -10,6 +10,7 @@ ordered plan, and only then applies it — journaling every mutation so it can b
 TAGS: documentation, project-overview, iis, nextjs, deployment, safety
 LINKS:
 - [docs/quickstart.md](docs/quickstart.md) — the operator path: simulator, server prep, dry run, rollback
+- [quayside.cmd](quayside.cmd) — double-click launcher; `quayside.cmd --simulated` needs no server
 - [CODING_RULES.md](CODING_RULES.md) — the binding conventions, enforced by `tests/meta/`
 - [docs/codemap.md](docs/codemap.md) — an index of every module: purpose, tags, relationships
 - [docs/safety-model.md](docs/safety-model.md) — the centerpiece: how "do no harm" is enforced
