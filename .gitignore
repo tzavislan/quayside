@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+tests/_artifacts/
+
+# Tooling
+.ruff_cache/
+.mypy_cache/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Secrets and machine-local state — never commit these.
+# Inventory output can contain hostnames, certificate subjects, and file paths from a real
+# server; only sanitized fixtures under tests/fixtures/ belong in git.
+*.local.json
+secrets.json
+*.pem
+*.key
+!tests/fixtures/**/*.json
+inventory-output/
+
+# The sanitizer's real-name mapping. Names customers, so it never leaves this machine.
+tools/sanitize-map.local.json

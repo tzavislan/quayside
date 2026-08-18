@@ -1,0 +1,2032 @@
+{
+  "schemaVersion": "1.0",
+  "collectedAt": "2026-08-15T17:38:40Z",
+  "collector": {
+    "scriptVersion": "1.0.0",
+    "elevated": true,
+    "psVersion": "5.1.26100.2161",
+    "psEdition": "Desktop",
+    "hostName": "WIN-EXAMPLE01",
+    "osVersion": "Microsoft Windows Server 2025 Standard 10.0.26100",
+    "is64BitProcess": true
+  },
+  "errors": [
+    {
+      "section": "node.pm2",
+      "message": "Cannot convert the JSON string because a dictionary that was converted from the string contains the duplicated keys 'USERNAME' and 'username'."
+    }
+  ],
+  "iis": {
+    "installed": true,
+    "version": "Version 10.0",
+    "sites": [
+      {
+        "id": 1,
+        "name": "Default Web Site",
+        "state": "Unknown",
+        "physicalPath": "C:\\inetpub\\wwwroot",
+        "appPool": "DefaultAppPool",
+        "bindings": [],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\inetpub\\wwwroot"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\inetpub\\wwwroot"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "static-managed",
+          "handlers": [],
+          "proxyTargets": [],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      },
+      {
+        "id": 3,
+        "name": "Alpha.ApiSite",
+        "state": "Stopped",
+        "physicalPath": "C:\\inetpub\\wwwroot",
+        "appPool": "DefaultAppPool",
+        "bindings": [
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:api.alpha-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "api.alpha-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          }
+        ],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\inetpub\\wwwroot"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\inetpub\\wwwroot"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "static-managed",
+          "handlers": [],
+          "proxyTargets": [],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      },
+      {
+        "id": 4,
+        "name": "AlphaApi",
+        "state": "Started",
+        "physicalPath": "C:\\AlphaApp",
+        "appPool": "AlphaApi-Pool",
+        "bindings": [
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:api.alpha-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "api.alpha-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:api.alpha-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "api.alpha-example.com",
+            "sslFlags": 1,
+            "certThumbprint": "81dcd84a0fb0503dae69c117218a21df831b4db1"
+          }
+        ],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "AlphaApi-Pool",
+            "physicalPath": "C:\\AlphaApp"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\AlphaApp"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "arr-proxy",
+          "handlers": [],
+          "proxyTargets": [
+            {
+              "url": "http://127.0.0.1:5000/{R:1}",
+              "host": "127.0.0.1",
+              "port": 5000,
+              "source": "rewrite"
+            }
+          ],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      },
+      {
+        "id": 5,
+        "name": "alpha-example.com",
+        "state": "Started",
+        "physicalPath": "C:\\inetpub\\alpha-website",
+        "appPool": "DefaultAppPool",
+        "bindings": [
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:alpha-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "alpha-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:www.alpha-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "www.alpha-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:alpha-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "alpha-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:www.alpha-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "www.alpha-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          }
+        ],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\inetpub\\alpha-website"
+          },
+          {
+            "path": "/webapp",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\inetpub\\alpha-example.com-webapp"
+          },
+          {
+            "path": "/nextjs",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\inetpub\\wwwroot\\nextjs"
+          },
+          {
+            "path": "/studio",
+            "appPool": "DeltaPlatform",
+            "physicalPath": "C:\\DeltaPlatform\\web\\studio"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\inetpub\\alpha-website"
+          },
+          {
+            "path": "/webapp",
+            "physicalPath": "C:\\inetpub\\alpha-example.com-webapp"
+          },
+          {
+            "path": "/nextjs",
+            "physicalPath": "C:\\inetpub\\wwwroot\\nextjs"
+          },
+          {
+            "path": "/studio",
+            "physicalPath": "C:\\DeltaPlatform\\web\\studio"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "static-managed",
+          "handlers": [
+            {
+              "name": "StaticFile",
+              "path": "*",
+              "verb": "*",
+              "modules": "StaticFileModule,DefaultDocumentModule,DirectoryListingModule",
+              "scriptProcessor": ""
+            }
+          ],
+          "proxyTargets": [],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      },
+      {
+        "id": 2,
+        "name": "BetaApp",
+        "state": "Started",
+        "physicalPath": "C:\\inetpub\\wwwroot\\betaapp",
+        "appPool": "BetaApp",
+        "bindings": [
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:beta-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "beta-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:www.beta-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "www.beta-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:beta-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "beta-example.com",
+            "sslFlags": 1,
+            "certThumbprint": "c36e5079ec26834940baa3cd772755c115e6a073"
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:www.beta-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "www.beta-example.com",
+            "sslFlags": 1,
+            "certThumbprint": "c36e5079ec26834940baa3cd772755c115e6a073"
+          }
+        ],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "BetaApp",
+            "physicalPath": "C:\\inetpub\\wwwroot\\betaapp"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\inetpub\\wwwroot\\betaapp"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "arr-proxy",
+          "handlers": [],
+          "proxyTargets": [
+            {
+              "url": "http://localhost:3001/{R:1}",
+              "host": "localhost",
+              "port": 3001,
+              "source": "rewrite"
+            }
+          ],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      },
+      {
+        "id": 6,
+        "name": "GammaWeb",
+        "state": "Started",
+        "physicalPath": "C:\\inetpub\\gamma-web\\iis-root",
+        "appPool": "DefaultAppPool",
+        "bindings": [
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:gamma-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "gamma-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:www.gamma-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "www.gamma-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:gamma-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "gamma-example.com",
+            "sslFlags": 1,
+            "certThumbprint": "e064d35a2544a9cb84bbbf19765eb3e8a5021439"
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:www.gamma-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "www.gamma-example.com",
+            "sslFlags": 1,
+            "certThumbprint": "e064d35a2544a9cb84bbbf19765eb3e8a5021439"
+          }
+        ],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\inetpub\\gamma-web\\iis-root"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\inetpub\\gamma-web\\iis-root"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "arr-proxy",
+          "handlers": [],
+          "proxyTargets": [
+            {
+              "url": "http://localhost:3000/{R:1}",
+              "host": "localhost",
+              "port": 3000,
+              "source": "rewrite"
+            }
+          ],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      },
+      {
+        "id": 7,
+        "name": "BetaGame-Proxy",
+        "state": "Started",
+        "physicalPath": "C:\\inetpub\\game.beta-example.com",
+        "appPool": "DefaultAppPool",
+        "bindings": [
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:game.beta-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "game.beta-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:game.beta-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "game.beta-example.com",
+            "sslFlags": 1,
+            "certThumbprint": "508552667c4406f866f4676d1e6f14e4acc60e76"
+          }
+        ],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\inetpub\\game.beta-example.com"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\inetpub\\game.beta-example.com"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "arr-proxy",
+          "handlers": [],
+          "proxyTargets": [
+            {
+              "url": "http://localhost:41236/{R:1}",
+              "host": "localhost",
+              "port": 41236,
+              "source": "rewrite"
+            }
+          ],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      },
+      {
+        "id": 8,
+        "name": "BetaApi-Proxy",
+        "state": "Started",
+        "physicalPath": "C:\\inetpub\\api.beta-example.com",
+        "appPool": "DefaultAppPool",
+        "bindings": [
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:api.beta-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "api.beta-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:api.beta-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "api.beta-example.com",
+            "sslFlags": 1,
+            "certThumbprint": "38403238f07eafa3c448b5a63f8e83b1294f8dfb"
+          }
+        ],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\inetpub\\api.beta-example.com"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\inetpub\\api.beta-example.com"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "arr-proxy",
+          "handlers": [],
+          "proxyTargets": [
+            {
+              "url": "http://localhost:5100/{R:1}",
+              "host": "localhost",
+              "port": 5100,
+              "source": "rewrite"
+            }
+          ],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      },
+      {
+        "id": 9,
+        "name": "GammaAPI",
+        "state": "Started",
+        "physicalPath": "C:\\gamma-api\\iis-proxy",
+        "appPool": "DefaultAppPool",
+        "bindings": [
+          {
+            "protocol": "http",
+            "bindingInformation": "*:80:api.gamma-example.com",
+            "ip": "*",
+            "port": 80,
+            "hostHeader": "api.gamma-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          },
+          {
+            "protocol": "https",
+            "bindingInformation": "*:443:api.gamma-example.com",
+            "ip": "*",
+            "port": 443,
+            "hostHeader": "api.gamma-example.com",
+            "sslFlags": 0,
+            "certThumbprint": null
+          }
+        ],
+        "applications": [
+          {
+            "path": "/",
+            "appPool": "DefaultAppPool",
+            "physicalPath": "C:\\gamma-api\\iis-proxy"
+          }
+        ],
+        "vdirs": [
+          {
+            "path": "/",
+            "physicalPath": "C:\\gamma-api\\iis-proxy"
+          }
+        ],
+        "webConfig": {
+          "present": true,
+          "parseError": null,
+          "hostingPattern": "arr-proxy",
+          "handlers": [],
+          "proxyTargets": [
+            {
+              "url": "http://localhost:5050/{R:1}",
+              "host": "localhost",
+              "port": 5050,
+              "source": "rewrite"
+            }
+          ],
+          "httpPlatform": {
+            "processPath": null,
+            "arguments": null,
+            "envPort": null
+          }
+        }
+      }
+    ],
+    "appPools": [
+      {
+        "name": "DefaultAppPool",
+        "state": "Started",
+        "managedRuntimeVersion": "v4.0",
+        "managedPipelineMode": "Integrated",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 1
+      },
+      {
+        "name": ".NET v4.5 Classic",
+        "state": "Started",
+        "managedRuntimeVersion": "v4.0",
+        "managedPipelineMode": "Classic",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 0
+      },
+      {
+        "name": ".NET v4.5",
+        "state": "Started",
+        "managedRuntimeVersion": "v4.0",
+        "managedPipelineMode": "Integrated",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 0
+      },
+      {
+        "name": "Classic .NET AppPool",
+        "state": "Started",
+        "managedRuntimeVersion": "v2.0",
+        "managedPipelineMode": "Classic",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 0
+      },
+      {
+        "name": ".NET v2.0 Classic",
+        "state": "Started",
+        "managedRuntimeVersion": "v2.0",
+        "managedPipelineMode": "Classic",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 0
+      },
+      {
+        "name": ".NET v2.0",
+        "state": "Started",
+        "managedRuntimeVersion": "v2.0",
+        "managedPipelineMode": "Integrated",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 0
+      },
+      {
+        "name": "Alpha.ApiSite",
+        "state": "Started",
+        "managedRuntimeVersion": "v4.0",
+        "managedPipelineMode": "Integrated",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 0
+      },
+      {
+        "name": "AlphaApi-Pool",
+        "state": "Started",
+        "managedRuntimeVersion": "",
+        "managedPipelineMode": "Integrated",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 1
+      },
+      {
+        "name": "webapp-pool",
+        "state": "Started",
+        "managedRuntimeVersion": "v4.0",
+        "managedPipelineMode": "Integrated",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 0
+      },
+      {
+        "name": "BetaApp",
+        "state": "Started",
+        "managedRuntimeVersion": "",
+        "managedPipelineMode": "Integrated",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 1
+      },
+      {
+        "name": "DeltaPlatform",
+        "state": "Started",
+        "managedRuntimeVersion": "",
+        "managedPipelineMode": "Integrated",
+        "identityType": "ApplicationPoolIdentity",
+        "userName": "",
+        "enable32BitAppOnWin64": false,
+        "siteCount": 1
+      }
+    ],
+    "globalModules": [
+      {
+        "name": "HttpLoggingModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\loghttp.dll"
+      },
+      {
+        "name": "UriCacheModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\cachuri.dll"
+      },
+      {
+        "name": "FileCacheModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\cachfile.dll"
+      },
+      {
+        "name": "TokenCacheModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\cachtokn.dll"
+      },
+      {
+        "name": "HttpCacheModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\cachhttp.dll"
+      },
+      {
+        "name": "StaticCompressionModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\compstat.dll"
+      },
+      {
+        "name": "DefaultDocumentModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\defdoc.dll"
+      },
+      {
+        "name": "DirectoryListingModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\dirlist.dll"
+      },
+      {
+        "name": "ProtocolSupportModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\protsup.dll"
+      },
+      {
+        "name": "StaticFileModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\static.dll"
+      },
+      {
+        "name": "AnonymousAuthenticationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\authanon.dll"
+      },
+      {
+        "name": "RequestFilteringModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\modrqflt.dll"
+      },
+      {
+        "name": "CustomErrorModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\custerr.dll"
+      },
+      {
+        "name": "IsapiModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\isapi.dll"
+      },
+      {
+        "name": "IsapiFilterModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\filter.dll"
+      },
+      {
+        "name": "ManagedEngineV4.0_32bit",
+        "image": "C:\\WINDOWS\\Microsoft.NET\\Framework\\v4.0.30319\\webengine4.dll"
+      },
+      {
+        "name": "ConfigurationValidationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\validcfg.dll"
+      },
+      {
+        "name": "WebSocketModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\iiswsock.dll"
+      },
+      {
+        "name": "ManagedEngineV4.0_64bit",
+        "image": "C:\\WINDOWS\\Microsoft.NET\\Framework64\\v4.0.30319\\webengine4.dll"
+      },
+      {
+        "name": "DynamicCompressionModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\compdyn.dll"
+      },
+      {
+        "name": "HttpRedirectionModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\redirect.dll"
+      },
+      {
+        "name": "ServerSideIncludeModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\iis_ssi.dll"
+      },
+      {
+        "name": "CertificateMappingAuthenticationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\authcert.dll"
+      },
+      {
+        "name": "UrlAuthorizationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\urlauthz.dll"
+      },
+      {
+        "name": "BasicAuthenticationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\authbas.dll"
+      },
+      {
+        "name": "WindowsAuthenticationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\authsspi.dll"
+      },
+      {
+        "name": "DigestAuthenticationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\authmd5.dll"
+      },
+      {
+        "name": "IISCertificateMappingAuthenticationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\authmap.dll"
+      },
+      {
+        "name": "IpRestrictionModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\iprestr.dll"
+      },
+      {
+        "name": "DynamicIpRestrictionModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\diprestr.dll"
+      },
+      {
+        "name": "CustomLoggingModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\logcust.dll"
+      },
+      {
+        "name": "TracingModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\iisetw.dll"
+      },
+      {
+        "name": "FailedRequestsTracingModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\iisfreb.dll"
+      },
+      {
+        "name": "RequestMonitorModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\iisreqs.dll"
+      },
+      {
+        "name": "CgiModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\cgi.dll"
+      },
+      {
+        "name": "FastCgiModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\iisfcgi.dll"
+      },
+      {
+        "name": "WebDAVModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\webdav.dll"
+      },
+      {
+        "name": "ManagedEngine64",
+        "image": "C:\\WINDOWS\\Microsoft.NET\\Framework64\\v2.0.50727\\webengine.dll"
+      },
+      {
+        "name": "ManagedEngine",
+        "image": "C:\\WINDOWS\\Microsoft.NET\\Framework\\v2.0.50727\\webengine.dll"
+      },
+      {
+        "name": "ApplicationInitializationModule",
+        "image": "C:\\WINDOWS\\System32\\inetsrv\\warmup.dll"
+      },
+      {
+        "name": "RewriteModule",
+        "image": "C:\\WINDOWS\\system32\\inetsrv\\rewrite.dll"
+      },
+      {
+        "name": "ApplicationRequestRouting",
+        "image": "C:\\Program Files\\IIS\\Application Request Routing\\requestRouter.dll"
+      }
+    ],
+    "arr": {
+      "installed": true,
+      "proxyEnabled": true
+    },
+    "serverLevelRewrite": {
+      "allowedServerVariables": [
+        "HTTP_X_FORWARDED_PROTO",
+        "HTTP_X_ORIGINAL_HOST",
+        "HTTP_X_FORWARDED_HOST",
+        "HTTP_X_FORWARDED_FOR",
+        "HTTP_X_ORIGINAL_URL",
+        "ORIGINAL_URL"
+      ],
+      "globalRules": []
+    },
+    "configBackups": [
+      {
+        "name": "CFGHISTORY_0000000060",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000060",
+        "created": "2026-04-24T19:08:44Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000061",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000061",
+        "created": "2026-04-26T16:46:47Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000062",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000062",
+        "created": "2026-05-29T16:12:52Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000063",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000063",
+        "created": "2026-06-16T20:01:22Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000064",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000064",
+        "created": "2026-06-19T17:13:25Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000065",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000065",
+        "created": "2026-06-21T17:01:28Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000066",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000066",
+        "created": "2026-07-24T18:56:18Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000067",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000067",
+        "created": "2026-07-27T04:50:21Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000068",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000068",
+        "created": "2026-07-27T04:56:21Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000069",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000069",
+        "created": "2026-08-11T19:06:25Z"
+      },
+      {
+        "name": "CFGHISTORY_0000000070",
+        "kind": "config-history",
+        "path": "C:\\inetpub\\history\\CFGHISTORY_0000000070",
+        "created": "2026-08-14T19:44:28Z"
+      }
+    ]
+  },
+  "ssl": {
+    "httpSysBindings": [
+      {
+        "kind": "ipport",
+        "value": "0.0.0.0:8172",
+        "certHash": "77c2c4ec4d0c7769f93f578c51014375b0c9528d",
+        "appId": "{00000000-0000-0000-0000-000000000000}",
+        "storeName": "MY"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "game.beta-example.com:443",
+        "certHash": "508552667c4406f866f4676d1e6f14e4acc60e76",
+        "appId": "{4dc3e181-e14b-4a21-b022-59fc669b0914}",
+        "storeName": "WebHosting"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "beta-example.com:443",
+        "certHash": "c36e5079ec26834940baa3cd772755c115e6a073",
+        "appId": "{4dc3e181-e14b-4a21-b022-59fc669b0914}",
+        "storeName": "WebHosting"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "www.beta-example.com:443",
+        "certHash": "c36e5079ec26834940baa3cd772755c115e6a073",
+        "appId": "{4dc3e181-e14b-4a21-b022-59fc669b0914}",
+        "storeName": "WebHosting"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "api.alpha-example.com:443",
+        "certHash": "81dcd84a0fb0503dae69c117218a21df831b4db1",
+        "appId": "{4dc3e181-e14b-4a21-b022-59fc669b0914}",
+        "storeName": "MY"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "api.beta-example.com:443",
+        "certHash": "38403238f07eafa3c448b5a63f8e83b1294f8dfb",
+        "appId": "{4dc3e181-e14b-4a21-b022-59fc669b0914}",
+        "storeName": "WebHosting"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "alpha-example.com:443",
+        "certHash": "81dcd84a0fb0503dae69c117218a21df831b4db1",
+        "appId": "{00000000-0000-0000-0000-000000000000}",
+        "storeName": "MY"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "www.alpha-example.com:443",
+        "certHash": "81dcd84a0fb0503dae69c117218a21df831b4db1",
+        "appId": "{00000000-0000-0000-0000-000000000000}",
+        "storeName": "MY"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "gamma-example.com:443",
+        "certHash": "e064d35a2544a9cb84bbbf19765eb3e8a5021439",
+        "appId": "{4dc3e181-e14b-4a21-b022-59fc669b0914}",
+        "storeName": "My"
+      },
+      {
+        "kind": "hostnameport",
+        "value": "www.gamma-example.com:443",
+        "certHash": "e064d35a2544a9cb84bbbf19765eb3e8a5021439",
+        "appId": "{4dc3e181-e14b-4a21-b022-59fc669b0914}",
+        "storeName": "My"
+      }
+    ],
+    "certificates": [
+      {
+        "thumbprint": "81dcd84a0fb0503dae69c117218a21df831b4db1",
+        "subject": "CN=api.alpha-example.com",
+        "dnsNames": [
+          "api.alpha-example.com",
+          "alpha-example.com",
+          "www.alpha-example.com"
+        ],
+        "notAfter": "2026-10-15T23:59:59Z",
+        "hasPrivateKey": true
+      },
+      {
+        "thumbprint": "77c2c4ec4d0c7769f93f578c51014375b0c9528d",
+        "subject": "CN=WMSvc-SHA2-WIN-EXAMPLE01",
+        "dnsNames": [
+          "WMSvc-SHA2-WIN-EXAMPLE01"
+        ],
+        "notAfter": "2035-10-06T03:43:01Z",
+        "hasPrivateKey": true
+      },
+      {
+        "thumbprint": "e064d35a2544a9cb84bbbf19765eb3e8a5021439",
+        "subject": "CN=gamma-example.com",
+        "dnsNames": [
+          "gamma-example.com",
+          "www.gamma-example.com"
+        ],
+        "notAfter": "2026-11-09T18:07:40Z",
+        "hasPrivateKey": true
+      },
+      {
+        "thumbprint": "c36e5079ec26834940baa3cd772755c115e6a073",
+        "subject": "CN=beta-example.com",
+        "dnsNames": [
+          "beta-example.com",
+          "www.beta-example.com"
+        ],
+        "notAfter": "2026-10-22T17:56:53Z",
+        "hasPrivateKey": true
+      },
+      {
+        "thumbprint": "508552667c4406f866f4676d1e6f14e4acc60e76",
+        "subject": "CN=game.beta-example.com",
+        "dnsNames": [
+          "game.beta-example.com"
+        ],
+        "notAfter": "2026-09-19T16:02:48Z",
+        "hasPrivateKey": true
+      },
+      {
+        "thumbprint": "38403238f07eafa3c448b5a63f8e83b1294f8dfb",
+        "subject": "CN=api.beta-example.com",
+        "dnsNames": [
+          "api.beta-example.com"
+        ],
+        "notAfter": "2026-11-12T18:45:31Z",
+        "hasPrivateKey": true
+      }
+    ]
+  },
+  "ports": {
+    "iisBindingPorts": [
+      {
+        "port": 80,
+        "hostHeader": "api.alpha-example.com",
+        "siteName": "Alpha.ApiSite",
+        "siteState": "Stopped"
+      },
+      {
+        "port": 80,
+        "hostHeader": "api.alpha-example.com",
+        "siteName": "AlphaApi",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "api.alpha-example.com",
+        "siteName": "AlphaApi",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "alpha-example.com",
+        "siteName": "alpha-example.com",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "www.alpha-example.com",
+        "siteName": "alpha-example.com",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "alpha-example.com",
+        "siteName": "alpha-example.com",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "www.alpha-example.com",
+        "siteName": "alpha-example.com",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "beta-example.com",
+        "siteName": "BetaApp",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "www.beta-example.com",
+        "siteName": "BetaApp",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "beta-example.com",
+        "siteName": "BetaApp",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "www.beta-example.com",
+        "siteName": "BetaApp",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "gamma-example.com",
+        "siteName": "GammaWeb",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "www.gamma-example.com",
+        "siteName": "GammaWeb",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "gamma-example.com",
+        "siteName": "GammaWeb",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "www.gamma-example.com",
+        "siteName": "GammaWeb",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "game.beta-example.com",
+        "siteName": "BetaGame-Proxy",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "game.beta-example.com",
+        "siteName": "BetaGame-Proxy",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "api.beta-example.com",
+        "siteName": "BetaApi-Proxy",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "api.beta-example.com",
+        "siteName": "BetaApi-Proxy",
+        "siteState": "Started"
+      },
+      {
+        "port": 80,
+        "hostHeader": "api.gamma-example.com",
+        "siteName": "GammaAPI",
+        "siteState": "Started"
+      },
+      {
+        "port": 443,
+        "hostHeader": "api.gamma-example.com",
+        "siteName": "GammaAPI",
+        "siteState": "Started"
+      }
+    ],
+    "httpSysUrlGroups": [
+      {
+        "url": "HTTPS://api.alpha-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://api.alpha-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://game.beta-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://game.beta-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://www.gamma-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://gamma-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://www.gamma-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://gamma-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://api.gamma-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://api.gamma-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://www.beta-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://beta-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://beta-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://www.beta-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://www.alpha-example.com:443/STUDIO/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://alpha-example.com:443/STUDIO/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://alpha-example.com:80/STUDIO/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://www.alpha-example.com:80/STUDIO/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://www.alpha-example.com:443/NEXTJS/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://alpha-example.com:443/NEXTJS/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://alpha-example.com:80/NEXTJS/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://www.alpha-example.com:80/NEXTJS/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://www.alpha-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://alpha-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://alpha-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://www.alpha-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://api.beta-example.com:443/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://api.beta-example.com:80/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://www.alpha-example.com:443/WEBAPP/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTPS://alpha-example.com:443/WEBAPP/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://alpha-example.com:80/WEBAPP/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://www.alpha-example.com:80/WEBAPP/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://+:5985/WSMAN/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      },
+      {
+        "url": "HTTP://+:47001/WSMAN/",
+        "pid": 0,
+        "processName": "System Idle Process"
+      }
+    ],
+    "urlAcls": [
+      {
+        "url": "http://*:5357/",
+        "users": [
+          "BUILTIN\\Users",
+          "NT AUTHORITY\\LOCAL SERVICE"
+        ]
+      },
+      {
+        "url": "http://+:80/Temporary_Listen_Addresses/",
+        "users": [
+          "\\Everyone"
+        ]
+      },
+      {
+        "url": "https://*:5358/",
+        "users": [
+          "BUILTIN\\Users",
+          "NT AUTHORITY\\LOCAL SERVICE"
+        ]
+      },
+      {
+        "url": "https://+:5986/wsman/",
+        "users": [
+          "NT SERVICE\\WinRM",
+          "NT SERVICE\\Wecsvc"
+        ]
+      },
+      {
+        "url": "http://+:47001/wsman/",
+        "users": [
+          "NT SERVICE\\WinRM",
+          "NT SERVICE\\Wecsvc"
+        ]
+      },
+      {
+        "url": "http://+:5985/wsman/",
+        "users": [
+          "NT SERVICE\\WinRM",
+          "NT SERVICE\\Wecsvc"
+        ]
+      },
+      {
+        "url": "http://*:2869/",
+        "users": [
+          "NT AUTHORITY\\LOCAL SERVICE"
+        ]
+      },
+      {
+        "url": "https://+:443/sra_{BA195980-CD49-458b-9E23-C84EE0ADCD75}/",
+        "users": [
+          "NT SERVICE\\SstpSvc",
+          "BUILTIN\\Administrators",
+          "NT AUTHORITY\\SYSTEM"
+        ]
+      },
+      {
+        "url": "http://+:10246/MDEServer/",
+        "users": [
+          "NT AUTHORITY\\Authenticated Users"
+        ]
+      },
+      {
+        "url": "http://+:10247/apps/",
+        "users": [
+          "NT AUTHORITY\\Authenticated Users"
+        ]
+      },
+      {
+        "url": "https://+:10245/WMPNSSv4/",
+        "users": [
+          "NT SERVICE\\WMPNetworkSvc"
+        ]
+      },
+      {
+        "url": "http://+:10243/WMPNSSv4/",
+        "users": [
+          "NT SERVICE\\WMPNetworkSvc"
+        ]
+      },
+      {
+        "url": "https://+:3392/rdp/",
+        "users": [
+          "NT SERVICE\\TermService"
+        ]
+      },
+      {
+        "url": "http://+:3387/rdp/",
+        "users": [
+          "NT SERVICE\\TermService"
+        ]
+      },
+      {
+        "url": "https://*:8172/",
+        "users": [
+          "NT SERVICE\\WMSVC"
+        ]
+      },
+      {
+        "url": "http://+:5000/",
+        "users": [
+          "\\Everyone"
+        ]
+      }
+    ],
+    "tcpListeners": [
+      {
+        "address": "::",
+        "port": 49673,
+        "pid": 700,
+        "processName": "services.exe",
+        "commandLine": ""
+      },
+      {
+        "address": "::",
+        "port": 49669,
+        "pid": 2700,
+        "processName": "spoolsv.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\spoolsv.exe"
+      },
+      {
+        "address": "::",
+        "port": 49668,
+        "pid": 1484,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p -s EventLog"
+      },
+      {
+        "address": "::",
+        "port": 49667,
+        "pid": 1896,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\system32\\svchost.exe -k netsvcs -p -s Schedule"
+      },
+      {
+        "address": "::",
+        "port": 49666,
+        "pid": 2080,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\svchost.exe -k netsvcs -p -s SessionEnv"
+      },
+      {
+        "address": "::",
+        "port": 49665,
+        "pid": 628,
+        "processName": "wininit.exe",
+        "commandLine": ""
+      },
+      {
+        "address": "::",
+        "port": 49664,
+        "pid": 716,
+        "processName": "lsass.exe",
+        "commandLine": "C:\\WINDOWS\\system32\\lsass.exe"
+      },
+      {
+        "address": "::",
+        "port": 47001,
+        "pid": 4,
+        "processName": "System",
+        "commandLine": ""
+      },
+      {
+        "address": "::",
+        "port": 5985,
+        "pid": 4,
+        "processName": "System",
+        "commandLine": ""
+      },
+      {
+        "address": "::",
+        "port": 5432,
+        "pid": 5044,
+        "processName": "postgres.exe",
+        "commandLine": "\"C:\\Program Files\\PostgreSQL\\15\\bin\\postgres.exe\" -D \"C:\\Program Files\\PostgreSQL\\15\\data\" "
+      },
+      {
+        "address": "::1",
+        "port": 5100,
+        "pid": 5688,
+        "processName": "backend.exe",
+        "commandLine": "\"C:/beta-api/backend.exe\" "
+      },
+      {
+        "address": "::1",
+        "port": 5050,
+        "pid": 4636,
+        "processName": "dotnet.exe",
+        "commandLine": "\"dotnet\" C:\\gamma-api\\Gamma.API.dll"
+      },
+      {
+        "address": "::",
+        "port": 3389,
+        "pid": 952,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\svchost.exe -k termsvcs -s TermService"
+      },
+      {
+        "address": "::",
+        "port": 3001,
+        "pid": 4064,
+        "processName": "node.exe",
+        "commandLine": "\"node\"   \"C:\\beta-web\\node_modules\\.bin\\\\..\\next\\dist\\bin\\next\" start"
+      },
+      {
+        "address": "::",
+        "port": 445,
+        "pid": 4,
+        "processName": "System",
+        "commandLine": ""
+      },
+      {
+        "address": "::",
+        "port": 443,
+        "pid": 4,
+        "processName": "System",
+        "commandLine": ""
+      },
+      {
+        "address": "::",
+        "port": 135,
+        "pid": 460,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\system32\\svchost.exe -k RPCSS -p"
+      },
+      {
+        "address": "::",
+        "port": 80,
+        "pid": 4,
+        "processName": "System",
+        "commandLine": ""
+      },
+      {
+        "address": "::",
+        "port": 22,
+        "pid": 3224,
+        "processName": "sshd.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\OpenSSH\\sshd.exe"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 49673,
+        "pid": 700,
+        "processName": "services.exe",
+        "commandLine": ""
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 49669,
+        "pid": 2700,
+        "processName": "spoolsv.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\spoolsv.exe"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 49668,
+        "pid": 1484,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\svchost.exe -k LocalServiceNetworkRestricted -p -s EventLog"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 49667,
+        "pid": 1896,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\system32\\svchost.exe -k netsvcs -p -s Schedule"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 49666,
+        "pid": 2080,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\svchost.exe -k netsvcs -p -s SessionEnv"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 49665,
+        "pid": 628,
+        "processName": "wininit.exe",
+        "commandLine": ""
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 49664,
+        "pid": 716,
+        "processName": "lsass.exe",
+        "commandLine": "C:\\WINDOWS\\system32\\lsass.exe"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 41237,
+        "pid": 4328,
+        "processName": "beta-game-server.exe",
+        "commandLine": "\"C:/beta-game/beta-game-server.exe\" "
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 41236,
+        "pid": 4328,
+        "processName": "beta-game-server.exe",
+        "commandLine": "\"C:/beta-game/beta-game-server.exe\" "
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 9000,
+        "pid": 5284,
+        "processName": "python.exe",
+        "commandLine": "\"python\" C:\\AlphaApp\\management\\management_api_windows.py"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 5432,
+        "pid": 5044,
+        "processName": "postgres.exe",
+        "commandLine": "\"C:\\Program Files\\PostgreSQL\\15\\bin\\postgres.exe\" -D \"C:\\Program Files\\PostgreSQL\\15\\data\" "
+      },
+      {
+        "address": "127.0.0.1",
+        "port": 5100,
+        "pid": 5688,
+        "processName": "backend.exe",
+        "commandLine": "\"C:/beta-api/backend.exe\" "
+      },
+      {
+        "address": "127.0.0.1",
+        "port": 5080,
+        "pid": 3192,
+        "processName": "dotnet.exe",
+        "commandLine": "\"C:\\Program Files\\dotnet\\dotnet.exe\" \"C:\\DeltaPlatform\\backend\\DeltaPlatform.Host.dll\" --contentRoot \"C:\\DeltaPlatform\\backend\""
+      },
+      {
+        "address": "127.0.0.1",
+        "port": 5050,
+        "pid": 4636,
+        "processName": "dotnet.exe",
+        "commandLine": "\"dotnet\" C:\\gamma-api\\Gamma.API.dll"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 5000,
+        "pid": 4720,
+        "processName": "AlphaApiServer.exe",
+        "commandLine": "\"C:\\AlphaApp\\AlphaApiServer.exe\" "
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 3389,
+        "pid": 952,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\svchost.exe -k termsvcs -s TermService"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 3000,
+        "pid": 5680,
+        "processName": "node.exe",
+        "commandLine": "\"C:\\Program Files\\nodejs\\node.exe\" C:\\inetpub\\gamma-web\\standalone\\server.js"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 587,
+        "pid": 3068,
+        "processName": "hMailServer.exe",
+        "commandLine": "\"C:\\Program Files (x86)\\hMailServer\\Bin\\hMailServer.exe\" RunAsService"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 143,
+        "pid": 3068,
+        "processName": "hMailServer.exe",
+        "commandLine": "\"C:\\Program Files (x86)\\hMailServer\\Bin\\hMailServer.exe\" RunAsService"
+      },
+      {
+        "address": "203.0.113.10",
+        "port": 139,
+        "pid": 4,
+        "processName": "System",
+        "commandLine": ""
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 135,
+        "pid": 460,
+        "processName": "svchost.exe",
+        "commandLine": "C:\\WINDOWS\\system32\\svchost.exe -k RPCSS -p"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 110,
+        "pid": 3068,
+        "processName": "hMailServer.exe",
+        "commandLine": "\"C:\\Program Files (x86)\\hMailServer\\Bin\\hMailServer.exe\" RunAsService"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 25,
+        "pid": 3068,
+        "processName": "hMailServer.exe",
+        "commandLine": "\"C:\\Program Files (x86)\\hMailServer\\Bin\\hMailServer.exe\" RunAsService"
+      },
+      {
+        "address": "0.0.0.0",
+        "port": 22,
+        "pid": 3224,
+        "processName": "sshd.exe",
+        "commandLine": "C:\\WINDOWS\\System32\\OpenSSH\\sshd.exe"
+      }
+    ],
+    "excludedPortRanges": [
+      {
+        "start": 80,
+        "end": 80
+      },
+      {
+        "start": 443,
+        "end": 443
+      },
+      {
+        "start": 5985,
+        "end": 5985
+      },
+      {
+        "start": 47001,
+        "end": 47001
+      }
+    ]
+  },
+  "node": {
+    "onPath": {
+      "path": "C:\\Program Files\\nodejs\\node.exe",
+      "version": "v22.20.0"
+    },
+    "msiInstalls": [
+      {
+        "source": "HKLM:\\SOFTWARE\\Node.js",
+        "path": "C:\\Program Files\\nodejs\\",
+        "version": "22.20.0"
+      },
+      {
+        "source": "{0463EF6C-7AE0-4657-970D-FD4634A98A35}",
+        "path": "",
+        "version": "22.20.0"
+      }
+    ],
+    "nvm": {
+      "present": false,
+      "root": null,
+      "versions": [],
+      "current": null
+    },
+    "toolOwnedInstalls": [],
+    "processes": [
+      {
+        "pid": 6708,
+        "exePath": "C:\\Program Files\\nodejs\\node.exe",
+        "commandLine": "\"C:\\Program Files\\nodejs\\\\node.exe\"  \"C:\\Program Files\\nodejs\\\\node_modules\\npm\\bin\\npm-cli.js\" run start",
+        "listeningPorts": []
+      },
+      {
+        "pid": 4064,
+        "exePath": "C:\\Program Files\\nodejs\\node.exe",
+        "commandLine": "\"node\"   \"C:\\beta-web\\node_modules\\.bin\\\\..\\next\\dist\\bin\\next\" start",
+        "listeningPorts": [
+          3001
+        ]
+      },
+      {
+        "pid": 5680,
+        "exePath": "C:\\Program Files\\nodejs\\node.exe",
+        "commandLine": "\"C:\\Program Files\\nodejs\\node.exe\" C:\\inetpub\\gamma-web\\standalone\\server.js",
+        "listeningPorts": [
+          3000
+        ]
+      }
+    ],
+    "services": [
+      {
+        "name": "BetaApiService",
+        "state": "Running",
+        "startMode": "Auto",
+        "pathName": "C:\\nssm\\nssm.exe",
+        "account": "LocalSystem",
+        "wrapper": "nssm",
+        "nssmParams": {
+          "application": "C:/beta-api/backend.exe",
+          "appParameters": "",
+          "appDirectory": "C:/beta-api",
+          "appEnvironmentExtra": [
+            "ASPNETCORE_ENVIRONMENT=Production",
+            "ASPNETCORE_URLS=http://localhost:5100",
+            "RUST_GAME_SERVER_URL=[redacted]",
+            "DATABASE_URL=[redacted]",
+            "JWT_SECRET=[redacted]",
+            "SERVER_API_KEY=[redacted]",
+            "TWITCH_CLIENT_ID=[redacted]",
+            "TWITCH_CLIENT_SECRET=[redacted]"
+          ]
+        }
+      },
+      {
+        "name": "BetaGameServer",
+        "state": "Running",
+        "startMode": "Auto",
+        "pathName": "C:\\nssm\\nssm.exe",
+        "account": "LocalSystem",
+        "wrapper": "nssm",
+        "nssmParams": {
+          "application": "C:/beta-game/beta-game-server.exe",
+          "appParameters": "",
+          "appDirectory": "C:/beta-game",
+          "appEnvironmentExtra": [
+            "RUST_LOG=info",
+            "DOTNET_API_URL=[redacted]",
+            "SERVER_API_KEY=[redacted]",
+            "JWT_SECRET=[redacted]",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "GammaAPI",
+        "state": "Running",
+        "startMode": "Auto",
+        "pathName": "C:\\nssm\\nssm.exe",
+        "account": "LocalSystem",
+        "wrapper": "nssm",
+        "nssmParams": {
+          "application": "dotnet",
+          "appParameters": "C:\\gamma-api\\Gamma.API.dll",
+          "appDirectory": "C:\\gamma-api",
+          "appEnvironmentExtra": [
+            "ASPNETCORE_ENVIRONMENT=Production",
+            "ASPNETCORE_URLS=http://localhost:5050",
+            "ASPNETCORE_FORWARDEDHEADERS_ENABLED=true",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "GammaWebService",
+        "state": "Running",
+        "startMode": "Auto",
+        "pathName": "C:\\nssm-2.24\\win64\\nssm.exe",
+        "account": "LocalSystem",
+        "wrapper": "nssm",
+        "nssmParams": {
+          "application": "C:\\Program Files\\nodejs\\node.exe",
+          "appParameters": "C:\\inetpub\\gamma-web\\standalone\\server.js",
+          "appDirectory": "C:\\inetpub\\gamma-web\\standalone",
+          "appEnvironmentExtra": [
+            "NODE_ENV=production",
+            "PORT=3000",
+            "HOSTNAME=0.0.0.0",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "AlphaAPIService",
+        "state": "Running",
+        "startMode": "Auto",
+        "pathName": "C:\\nssm\\nssm.exe",
+        "account": "LocalSystem",
+        "wrapper": "nssm",
+        "nssmParams": {
+          "application": "C:\\AlphaApp\\AlphaApiServer.exe",
+          "appParameters": "",
+          "appDirectory": "C:\\AlphaApp",
+          "appEnvironmentExtra": [
+            "ASPNETCORE_ENVIRONMENT=Production",
+            ""
+          ]
+        }
+      },
+      {
+        "name": "AlphaManagement",
+        "state": "Running",
+        "startMode": "Auto",
+        "pathName": "C:\\nssm-2.24\\win64\\nssm.exe",
+        "account": "LocalSystem",
+        "wrapper": "nssm",
+        "nssmParams": {
+          "application": "python",
+          "appParameters": "C:\\AlphaApp\\management\\management_api_windows.py",
+          "appDirectory": "C:\\AlphaApp\\management",
+          "appEnvironmentExtra": [
+            ""
+          ]
+        }
+      },
+      {
+        "name": "AlphaWebsite",
+        "state": "Paused",
+        "startMode": "Auto",
+        "pathName": "C:\\nssm-2.24\\win64\\nssm.exe",
+        "account": "LocalSystem",
+        "wrapper": "nssm",
+        "nssmParams": {
+          "application": "C:\\Program Files\\nodejs\\node.exe",
+          "appParameters": "C:\\inetpub\\alpha-website\\node_modules\\next\\dist\\bin\\next start",
+          "appDirectory": "C:\\inetpub\\alpha-website",
+          "appEnvironmentExtra": [
+            "NODE_ENV=production",
+            "PORT=3000",
+            "HOSTNAME=0.0.0.0",
+            ""
+          ]
+        }
+      }
+    ],
+    "pm2": {
+      "present": false,
+      "jlist": null
+    }
+  },
+  "system": {
+    "disks": [
+      {
+        "drive": "C:",
+        "freeBytes": 26964684800,
+        "totalBytes": 85530243072
+      }
+    ],
+    "tar": {
+      "present": true,
+      "path": "C:\\WINDOWS\\system32\\tar.exe"
+    },
+    "openssh": {
+      "sshdState": "Running",
+      "defaultShell": null
+    },
+    "winrm": {
+      "listening": true,
+      "httpsListener": false
+    }
+  }
+}

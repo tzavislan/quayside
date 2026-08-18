@@ -1,0 +1,11 @@
+{
+  "domains": {
+    "realcustomer.com": "alpha-example.com",
+    "www.realcustomer.com": "www.alpha-example.com"
+  },
+  "names": {
+    "RealCustomerSite": "AlphaSite",
+    "REAL-HOSTNAME": "WIN-EXAMPLE01",
+    "203.0.113.9": "203.0.113.10"
+  }
+}
