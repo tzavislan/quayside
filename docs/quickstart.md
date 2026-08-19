@@ -46,7 +46,7 @@ to WOW64 redirection, cannot see `%windir%\System32\inetsrv`, and will tell you 
 not exist on a machine where it plainly does.
 
 ```powershell
-git clone https://github.com/thomaszavislan/quayside.git
+git clone https://github.com/tzavislan/quayside.git
 cd quayside
 uv sync --extra dev
 uv run quayside --simulated

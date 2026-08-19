@@ -48,8 +48,8 @@ dev = [
 quayside = "quayside.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/thomaszavislan/quayside"
-Repository = "https://github.com/thomaszavislan/quayside"
+Homepage = "https://github.com/tzavislan/quayside"
+Repository = "https://github.com/tzavislan/quayside"
 
 [build-system]
 requires = ["hatchling"]

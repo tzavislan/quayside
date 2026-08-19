@@ -1,5 +1,7 @@
 # quayside
 
+[![CI](https://github.com/tzavislan/quayside/actions/workflows/ci.yml/badge.svg)](https://github.com/tzavislan/quayside/actions/workflows/ci.yml)
+
 **Deploy a Next.js site onto a Windows Server box that is already running production sites —
 without touching any of them.**
 
@@ -158,7 +160,7 @@ Requirements: Windows 10/11 or Windows Server, **64-bit** Python 3.10+, and
 redirection and cannot see `%windir%\System32\inetsrv`, where `appcmd.exe` lives.
 
 ```powershell
-git clone https://github.com/thomaszavislan/quayside.git
+git clone https://github.com/tzavislan/quayside.git
 cd quayside
 uv sync --extra dev
 uv run quayside --simulated

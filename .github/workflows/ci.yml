@@ -1,0 +1,88 @@
+# Continuous integration.
+#
+# Two runners, on purpose. Windows is the platform this tool exists for and the only place the Qt
+# suite is meaningful. Linux runs the engine alone, and its job is to catch a platform assumption
+# leaking into `core/` — path handling above all, since `normalize_windows_path` and
+# `is_path_within` decide whether a deploy root overlaps somebody else's site, and they must reach
+# the same answer everywhere. That check is the reason the Linux job earns its minute, not
+# portability for its own sake: nothing here is meant to be deployed from Linux.
+#
+# Steps are split rather than merged into one pytest invocation so a red build names its own
+# cause. "Conventions failed" and "the engine failed" are different problems for different people.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A new push to the same branch makes the previous run irrelevant.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows · full suite
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        # --frozen so CI resolves exactly what the lockfile pins. A run that silently upgraded a
+        # dependency would be testing something the developer never had.
+        run: uv sync --frozen --extra dev
+
+      - name: Conventions (tests/meta)
+        run: uv run --frozen pytest tests/meta -q
+
+      - name: Engine, no Qt
+        run: uv run --frozen pytest -m "not gui" -q
+
+      - name: Full suite, including Qt
+        # tests/conftest.py pins QT_QPA_PLATFORM at import time, because Qt reads it once when the
+        # platform plugin loads and a fixture body runs too late. Set here as well so a failure
+        # cannot be blamed on the environment.
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: uv run --frozen pytest -q
+
+      - name: Lint
+        run: uv run --frozen ruff check src tests
+
+  engine-on-linux:
+    name: Linux · engine only
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen --extra dev
+
+      - name: Engine, no Qt
+        # The GUI is excluded rather than skipped: PySide6 on a bare Linux runner needs system
+        # libraries this job has no reason to install, and `core/` is where the portability claim
+        # actually lives.
+        run: uv run --frozen pytest -m "not gui" -q
+
+      - name: Conventions (tests/meta)
+        run: uv run --frozen pytest tests/meta -q
