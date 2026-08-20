@@ -84,15 +84,15 @@ jobs:
         # actually lives.
         #
         # Excluding it takes all three of these, and `-m` alone is not enough:
-        #   -p no:pytestqt   pytest-qt configures itself in pytest_configure, which runs before
+        #   -p no:pytest-qt   pytest-qt configures itself in pytest_configure, which runs before
         #                    collection and before markers are evaluated. It reads qt_api from
         #                    pyproject.toml and imports QtGui, which needs libEGL.so.1. Without
         #                    this the run dies with INTERNALERROR having collected nothing.
         #   --ignore         modules under tests/gui import PySide6 at module scope, so they fail
         #                    at import during collection even when deselected by -m.
         #   -m "not gui"     still here for a gui-marked test living outside tests/gui.
-        run: uv run --frozen pytest -m "not gui" --ignore=tests/gui -p no:pytestqt -q
+        run: uv run --frozen pytest -m "not gui" --ignore=tests/gui -p no:pytest-qt -q
 
       - name: Conventions (tests/meta)
         # Same plugin problem: tests/meta imports no Qt, but the plugin would still configure.
-        run: uv run --frozen pytest tests/meta -p no:pytestqt -q
+        run: uv run --frozen pytest tests/meta -p no:pytest-qt -q
