@@ -20,8 +20,13 @@ malformed port, a profile that would not save, a failed probe — is reported in
 the form, because a tool that interrupts with a modal for every mistake trains people to dismiss
 modals.
 
+The fields themselves are not defined here. They are `ServerForm`, shared with the editor the
+guided setup flow opens inline, because a server profile that is described in two places is one
+that grows a field in one of them.
+
 TAGS: gui, pyside6, layout, server-profile, credentials, connectivity, ux
 LINKS:
+- src/quayside/ui/widgets/server_form.py — ServerForm, the fields and credential row laid out here
 - src/quayside/controllers/connection_controller.py — every action on this page goes through it
 - src/quayside/controllers/app_controller.py — the session services the page is constructed with
 - src/quayside/ui/theme.py — severity_color, so a verdict is never given a colour here
@@ -32,25 +37,17 @@ LINKS:
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
-    QFileDialog,
-    QFormLayout,
     QFrame,
     QHBoxLayout,
-    QInputDialog,
     QLabel,
-    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -58,42 +55,13 @@ from PySide6.QtWidgets import (
 from quayside.controllers.app_controller import AppController
 from quayside.controllers.connection_controller import ConnectionController, ProbeReport
 from quayside.controllers.workers import describe_failure
-from quayside.core.models import (
-    DEFAULT_SSH_PORT,
-    DEFAULT_WINRM_HTTP_PORT,
-    CheckResult,
-    ConnectionSettings,
-    ServerProfile,
-    TransportKind,
-)
+from quayside.core.models import CheckResult, ServerProfile
 from quayside.ui.theme import DARK, severity_color
+from quayside.ui.widgets.server_form import ServerForm
 
 __all__ = ["LIST_WIDTH_PX", "ConnectionsPage"]
 
 LIST_WIDTH_PX = 236
-
-_PORT_RANGE = (1, 65535)
-
-# The application stylesheet paints every QWidget with the window background and exempts only
-# QLabel, so a checkbox laid into a raised panel draws its own darker rectangle across the whole
-# field column. Transparency alone does not fix it: any stylesheet on a QCheckBox switches Qt to
-# stylesheet rendering for that widget, and the indicator then has to be described too or it is
-# drawn at zero size. Colours come from the palette, so nothing here picks a hue.
-#
-# This rule belongs in theme.py beside the QLabel exemption. Until it is there, the widget that
-# needs it carries it.
-_CHECKBOX_QSS = f"""
-QCheckBox {{ background: transparent; spacing: 8px; }}
-QCheckBox::indicator {{
-    width: 13px;
-    height: 13px;
-    border: 1px solid {DARK.border_strong};
-    border-radius: 3px;
-    background: {DARK.surface};
-}}
-QCheckBox::indicator:hover {{ border-color: {DARK.accent}; }}
-QCheckBox::indicator:checked {{ background: {DARK.accent}; border-color: {DARK.accent}; }}
-"""
 
 
 class ConnectionsPage(QWidget):
@@ -121,20 +89,11 @@ class ConnectionsPage(QWidget):
         self._connection = (
             connection if connection is not None else ConnectionController(controller, parent=self)
         )
-        self._current: ServerProfile | None = None
+        self._form = ServerForm(self._connection)
 
         self._notice = QLabel()
         self._profile_list = QListWidget()
         self._result_list = QListWidget()
-        self._display_name = QLineEdit()
-        self._host = QLineEdit()
-        self._username = QLineEdit()
-        self._transport = QComboBox()
-        self._ssh_port = QSpinBox()
-        self._winrm_port = QSpinBox()
-        self._key_path = QLineEdit()
-        self._credential = QLabel()
-        self._trust = QCheckBox("Trust an unknown host key for the next attempt")
         self._buttons: dict[str, QPushButton] = {}
 
         self._build_layout()
@@ -191,68 +150,18 @@ class ConnectionsPage(QWidget):
 
     def _build_form_panel(self) -> QFrame:
         """
-        The target form: address, identity, channel, ports, key file, and stored credential.
+        The shared target form, in the page's raised panel.
 
-        The two port fields are always shown rather than swapped in behind the transport choice.
-        A profile set to `Automatic` uses both, and hiding the one that is not currently selected
-        would make an operator believe a wrong value was not in play.
-
-        TAGS: gui, layout, server-profile, transport
+        TAGS: gui, layout, server-profile
         """
-        # Object names rather than bare widgets: the stylesheet targets them, and a headless test
-        # reaches a field the same way an operator's eye does, by what it is called.
-        fields = (
-            ("displayNameField", self._display_name),
-            ("hostField", self._host),
-            ("usernameField", self._username),
-            ("transportField", self._transport),
-            ("sshPortField", self._ssh_port),
-            ("winrmPortField", self._winrm_port),
-            ("keyPathField", self._key_path),
-            ("credentialLabel", self._credential),
-            ("trustHostKeyCheck", self._trust),
-        )
-        for name, widget in fields:
-            widget.setObjectName(name)
-        self._trust.setStyleSheet(_CHECKBOX_QSS)
-
-        for kind in TransportKind:
-            self._transport.addItem(kind.label, kind)
-        self._ssh_port.setRange(*_PORT_RANGE)
-        self._winrm_port.setRange(*_PORT_RANGE)
-        self._host.setPlaceholderText("web-01.example.com")
-        self._username.setPlaceholderText("deploy")
-        self._key_path.setPlaceholderText("no key file - authenticate with a stored password")
-
-        key_row = QHBoxLayout()
-        key_row.setSpacing(8)
-        key_row.addWidget(self._key_path, 1)
-        key_row.addWidget(self._button("browse", "Browse...", self._on_browse_key))
-
-        credential_row = QHBoxLayout()
-        credential_row.setSpacing(8)
-        credential_row.addWidget(self._credential, 1)
-        credential_row.addWidget(self._button("store", "Store...", self._on_store_secret))
-        credential_row.addWidget(self._button("forget", "Forget", self._on_forget_secret))
-
-        form = QFormLayout()
-        form.setContentsMargins(18, 16, 18, 16)
-        form.setHorizontalSpacing(14)
-        form.setVerticalSpacing(9)
-        form.addRow("Display name", self._display_name)
-        form.addRow("Host", self._host)
-        form.addRow("Username", self._username)
-        form.addRow("Transport", self._transport)
-        form.addRow("SSH port", self._ssh_port)
-        form.addRow("WinRM port", self._winrm_port)
-        form.addRow("SSH key file", key_row)
-        form.addRow("Credential", credential_row)
-        form.addRow("", self._trust)
+        layout = QVBoxLayout()
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.addWidget(self._form)
 
         panel = QFrame()
         panel.setObjectName("targetPanel")
         panel.setProperty("panel", "true")
-        panel.setLayout(form)
+        panel.setLayout(layout)
         return panel
 
     def _build_actions(self) -> QHBoxLayout:
@@ -317,7 +226,7 @@ class ConnectionsPage(QWidget):
 
     def _connect_signals(self) -> None:
         """
-        Wire the list, the controller's signals, and the per-attempt host key checkbox.
+        Wire the list, the controller's signals, and the form's notice line.
 
         TAGS: gui, controllers
         """
@@ -326,7 +235,7 @@ class ConnectionsPage(QWidget):
         self._connection.probe_finished.connect(self._on_probe_finished)
         self._connection.busy_changed.connect(self._on_busy_changed)
         self._connection.failed.connect(self._on_failed)
-        self._trust.toggled.connect(self._connection.set_trust_on_first_use)
+        self._form.notice.connect(self._show_notice)
 
     def _load(self) -> None:
         """
@@ -398,9 +307,18 @@ class ConnectionsPage(QWidget):
         One action button by key: new, remove, browse, store, forget, test, save,
         disconnect, console.
 
+        Three of those — browse, store, forget — belong to the form rather than to the page, and
+        are looked up there. Callers ask this page for a button by what it does, not by which
+        widget happens to own it.
+
         TAGS: gui, lookup
         """
-        return self._buttons[key]
+        if key in self._buttons:
+            return self._buttons[key]
+        owned = self._form.button(key)
+        if owned is None:
+            raise KeyError(key)
+        return owned
 
     @property
     def current_profile(self) -> ServerProfile | None:
@@ -409,7 +327,16 @@ class ConnectionsPage(QWidget):
 
         TAGS: gui, server-profile
         """
-        return self._current
+        return self._form.current_profile
+
+    @property
+    def form(self) -> ServerForm:
+        """
+        The shared target form this page lays out.
+
+        TAGS: gui, server-profile
+        """
+        return self._form
 
     def show_profile(self, profile: ServerProfile) -> None:
         """
@@ -417,98 +344,32 @@ class ConnectionsPage(QWidget):
 
         TAGS: gui, server-profile, presentation
         """
-        self._current = profile
-        self._display_name.setText(profile.display_name)
-        self._host.setText(profile.host)
-        self._username.setText(profile.username)
-        index = self._transport.findData(profile.transport)
-        self._transport.setCurrentIndex(max(index, 0))
-        self._ssh_port.setValue(profile.ssh_port)
-        self._winrm_port.setValue(profile.winrm_port)
-        self._key_path.setText(str(profile.ssh_key_path) if profile.ssh_key_path else "")
-        self._refresh_credential(profile)
+        self._form.show_profile(profile)
 
     def clear_form(self, display_name: str = "New server") -> None:
         """
         Empty the form for a target that does not exist yet, reserving an id for it.
 
-        Deliberately not a `ServerProfile` with blank fields: the model refuses an empty host, and
-        a value object that can exist in an invalid state is one every consumer has to re-check. A
-        draft is a form plus a reserved id, and it becomes a profile when it is saved.
-
         TAGS: gui, server-profile, validation
         """
-        self._current = None
-        self._display_name.setText(display_name)
-        self._host.clear()
-        self._username.clear()
-        self._transport.setCurrentIndex(max(self._transport.findData(TransportKind.AUTO), 0))
-        self._ssh_port.setValue(DEFAULT_SSH_PORT)
-        self._winrm_port.setValue(DEFAULT_WINRM_HTTP_PORT)
-        self._key_path.clear()
-        self._credential.setText("Save this target before storing a credential for it.")
+        self._form.clear_form(display_name)
         self._on_busy_changed(self._connection.busy)
 
     def form_profile(self) -> ServerProfile:
         """
         Build a `ServerProfile` from the current field values.
 
-        Validation belongs to the model, not to this method: an empty host or an out-of-range port
-        raises out of `ServerProfile.__post_init__`, and every caller here turns that into the
-        notice line. Checking it twice would be two places for the rules to disagree.
-
-        A saved target keeps the id it already has, whatever its display name is edited to: the id
-        links the profile to its journal entries and its cached snapshot, and renaming a server
-        must not orphan either. A draft derives one from the name being typed.
-
-        TAGS: gui, server-profile, validation, naming
+        TAGS: gui, server-profile, validation
         """
-        base = self._current
-        key_text = self._key_path.text().strip()
-        display = self._display_name.text().strip()
-        return ServerProfile(
-            id=base.id if base is not None else self._connection.next_profile_id(display),
-            display_name=display,
-            host=self._host.text().strip(),
-            username=self._username.text().strip(),
-            ssh_port=self._ssh_port.value(),
-            winrm_port=self._winrm_port.value(),
-            transport=self._transport.currentData() or TransportKind.AUTO,
-            ssh_key_path=Path(key_text) if key_text else None,
-            use_stored_credential=base.use_stored_credential if base is not None else True,
-            credential_key=base.credential_key if base is not None else None,
-            connection=base.connection if base is not None else ConnectionSettings(),
-        )
+        return self._form.form_profile()
 
     def store_secret(self, secret: str) -> bool:
         """
         Store a secret for the profile on screen, reporting whether it was written.
 
-        Separate from the button so a test can exercise the path without a modal, and so the
-        refusals in the credential store — an empty value, key material, an over-long blob — are
-        reported through the same notice line as everything else.
-
         TAGS: gui, credentials, keyring, security
         """
-        profile = self._current
-        if profile is None:
-            self._show_notice("Save this target before storing a credential for it.", DARK.warn)
-            return False
-        if not profile.use_stored_credential:
-            self._show_notice(
-                f"'{profile.display_name or profile.id}' does not authenticate with a stored "
-                "credential, so there is nowhere for this to go.",
-                DARK.warn,
-            )
-            return False
-        try:
-            self._connection.store_password(profile, secret)
-        except Exception as exc:
-            self._show_notice(describe_failure(exc), DARK.fail)
-            return False
-        self._refresh_credential(profile)
-        self._show_notice(f"Stored a credential for '{profile.display_name or profile.id}'.")
-        return True
+        return self._form.store_secret(secret)
 
     # ----------------------------------------------------------------------------------
     # Slots
@@ -527,7 +388,8 @@ class ConnectionsPage(QWidget):
         if self._app.options.simulated:
             entries.insert(0, self._app.simulated_profile())
 
-        wanted = self._current.id if self._current is not None else ""
+        current = self._form.current_profile
+        wanted = current.id if current is not None else ""
         self._profile_list.blockSignals(True)
         self._profile_list.clear()
         for profile in entries:
@@ -575,7 +437,7 @@ class ConnectionsPage(QWidget):
 
         TAGS: gui, server-profile, configuration
         """
-        profile = self._current
+        profile = self._form.current_profile
         if profile is None:
             return
         self._guard(lambda: self._connection.delete_profile(profile.id))
@@ -631,53 +493,6 @@ class ConnectionsPage(QWidget):
         if self._guard(lambda: self._connection.open_console(profile)) is not None:
             self._show_notice(f"Opened a console on {profile.host}.")
 
-    def _on_browse_key(self) -> None:
-        """
-        Choose an SSH private key file by path.
-
-        The path is stored and the file is never read here. A key is referenced by path precisely
-        because it cannot go into the credential store, and reading one into the interface would
-        be the first step towards putting it somewhere it must not be.
-
-        TAGS: gui, ssh, credentials, security, filesystem
-        """
-        start = self._key_path.text().strip() or str(Path.home() / ".ssh")
-        chosen, _ = QFileDialog.getOpenFileName(self, "Select an SSH private key", start)
-        if chosen:
-            self._key_path.setText(str(Path(chosen)))
-
-    def _on_store_secret(self) -> None:
-        """
-        Collect a secret in a masked field and hand it to the credential store.
-
-        TAGS: gui, credentials, keyring, security
-        """
-        profile = self._current
-        if profile is None:
-            return
-        secret, accepted = QInputDialog.getText(
-            self,
-            self._secret_label(profile),
-            self._secret_prompt(profile),
-            QLineEdit.EchoMode.Password,
-        )
-        if accepted:
-            self.store_secret(secret)
-
-    def _on_forget_secret(self) -> None:
-        """
-        Remove this target's stored secret from Credential Manager.
-
-        TAGS: gui, credentials, keyring
-        """
-        profile = self._current
-        if profile is None:
-            return
-        removed = self._guard(lambda: self._connection.forget_password(profile))
-        self._refresh_credential(profile)
-        if removed is not None:
-            self._show_notice("Removed the stored credential." if removed else "None was stored.")
-
     def _on_probe_finished(self, report: object) -> None:
         """
         Render a finished attempt as one coloured row per verdict.
@@ -697,11 +512,13 @@ class ConnectionsPage(QWidget):
 
         Restoring goes through `_action_available` rather than enabling everything, so a button
         that was disabled for a reason of its own is not switched back on by an unrelated event.
+        The form's own three are restored by the same rule, inside the form.
 
         TAGS: gui, execution, ux
         """
         for key, button in self._buttons.items():
             button.setEnabled(not busy and self._action_available(key))
+        self._form.set_busy(busy)
 
     def _on_failed(self, message: str, exc: object) -> None:
         """
@@ -750,54 +567,7 @@ class ConnectionsPage(QWidget):
         """
         if key == "console":
             return not self._app.options.simulated
-        if key in ("store", "forget"):
-            return self._current is not None and self._current.use_stored_credential
         return True
-
-    def _refresh_credential(self, profile: ServerProfile) -> None:
-        """
-        Say whether a secret is on file for this target, and what kind it would be.
-
-        A profile that does not authenticate with a stored credential is not looked up at all.
-        That is what keeps the modelled estate — which authenticates against nothing — from
-        reaching into the machine's real Credential Manager during a screenshot or a widget test.
-
-        TAGS: gui, credentials, keyring, presentation, security
-        """
-        usable = profile.use_stored_credential
-        busy = self._connection.busy
-        self._buttons["store"].setEnabled(usable and not busy)
-        self._buttons["forget"].setEnabled(usable and not busy)
-        if not usable:
-            self._credential.setText("This target does not use a stored credential.")
-            return
-
-        noun = "key passphrase" if profile.uses_key_authentication else "password"
-        stored = self._connection.has_password(profile)
-        self._credential.setText(f"A {noun} is stored." if stored else f"No {noun} is stored.")
-        self._buttons["store"].setText(f"Store {noun}...")
-
-    @staticmethod
-    def _secret_label(profile: ServerProfile) -> str:
-        """
-        The title of the secret dialog, naming which secret it is asking for.
-
-        TAGS: gui, credentials, presentation
-        """
-        return "SSH key passphrase" if profile.uses_key_authentication else "Password"
-
-    @staticmethod
-    def _secret_prompt(profile: ServerProfile) -> str:
-        """
-        The prompt inside the secret dialog, naming where the value is going.
-
-        TAGS: gui, credentials, presentation, security
-        """
-        subject = "key passphrase" if profile.uses_key_authentication else "password"
-        return (
-            f"The {subject} for {profile.username or 'this target'}@{profile.host or profile.id}.\n"
-            "It is written to Windows Credential Manager, never to the profile file."
-        )
 
 
 def _result_item(result: CheckResult) -> QListWidgetItem:

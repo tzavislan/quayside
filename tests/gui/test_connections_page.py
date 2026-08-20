@@ -15,6 +15,10 @@ LINKS:
 - src/quayside/controllers/connection_controller.py — the controller every action goes through
 - src/quayside/core/config/profiles.py — the profile file, redirected into tmp_path here
 - src/quayside/core/credentials/store.py — the credential store, backed by a dict here
+- src/quayside/ui/widgets/server_form.py — ServerForm, the fields this page lays out; the WinRM
+  port checks below are against that shared widget, so the in-flow dialog inherits them
+- src/quayside/core/transport/detect.py — winrm_probe_port, the substitution the WinRM port field
+  has to stay honest about
 - tests/gui/README.md — the conventions this module follows
 """
 
@@ -27,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtWidgets import QApplication, QLineEdit
+from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QSpinBox
 
 from quayside.controllers.app_controller import AppController, AppOptions
 from quayside.controllers.connection_controller import (
@@ -45,7 +49,14 @@ from quayside.controllers.connection_controller import (
 from quayside.core.config import ProfileStore
 from quayside.core.credentials import CredentialStore
 from quayside.core.errors import AuthenticationError, ConfigurationError, TransportUnavailableError
-from quayside.core.models import ServerProfile, Severity, TransportKind
+from quayside.core.models import (
+    DEFAULT_WINRM_HTTP_PORT,
+    DEFAULT_WINRM_HTTPS_PORT,
+    ServerProfile,
+    Severity,
+    TransportKind,
+)
+from quayside.core.transport.detect import winrm_probe_port
 from quayside.ui.main_window import MainWindow
 from quayside.ui.pages.connections_page import ConnectionsPage
 from quayside.ui.theme import apply_theme
@@ -483,6 +494,168 @@ def test_removing_a_target_leaves_its_credential_alone(page: ConnectionsPage) ->
 
     assert page.connection.store.get("web-01") is None
     assert page.connection.credentials.has_password_for(profile) is True
+
+
+# --------------------------------------------------------------------------------------
+# The WinRM port, which is not the port it says
+# --------------------------------------------------------------------------------------
+#
+# `winrm_probe_port` reads a stored 5985 as "not configured" and probes 5986; the form has to say
+# so without changing what is stored, or the sentinel and the display drift apart. Every check
+# here is against `ServerForm`, which the setup dialog shares, so a regression cannot reach only
+# one of the two screens.
+
+
+def winrm_field(page: ConnectionsPage) -> QSpinBox:
+    """
+    The WinRM port spin box on the page's form.
+
+    TAGS: gui-tests, server-profile, lookup
+    """
+    field = page.findChild(QSpinBox, "winrmPortField")
+    assert field is not None
+    return field
+
+
+def winrm_hint(page: ConnectionsPage) -> str:
+    """
+    The line under the WinRM port field, which names the port that will be probed.
+
+    TAGS: gui-tests, server-profile, presentation
+    """
+    label = page.findChild(QLabel, "winrmPortHint")
+    assert label is not None
+    return label.text()
+
+
+def test_an_unconfigured_winrm_port_reads_as_automatic_rather_than_as_5985(
+    page: ConnectionsPage,
+) -> None:
+    """
+    A new form shows "Automatic (HTTPS 5986)", and nowhere offers 5985 as the port in use.
+
+    The bare 5985 this replaces was read by an operator as "my session runs over cleartext HTTP",
+    which is the exact opposite of what happens: the tool has no cleartext WinRM path at all.
+
+    TAGS: gui-tests, server-profile, winrm, transport, presentation, ux
+    """
+    page.button("new").click()
+
+    field = winrm_field(page)
+    assert field.value() == 0
+    assert field.text() == f"Automatic (HTTPS {DEFAULT_WINRM_HTTPS_PORT})"
+    assert str(DEFAULT_WINRM_HTTP_PORT) not in field.text()
+
+    hint = winrm_hint(page)
+    assert str(DEFAULT_WINRM_HTTPS_PORT) in hint
+    assert "cleartext" in hint
+
+
+def test_a_saved_profile_carrying_the_sentinel_also_reads_as_automatic(
+    page: ConnectionsPage,
+) -> None:
+    """
+    A profile stored at 5985 is displayed as automatic, because that is what 5985 means.
+
+    Reached through `show_profile` rather than through `new`, because a profile written before
+    this change — or by any code path that took the model default — arrives that way.
+
+    TAGS: gui-tests, server-profile, winrm, presentation
+    """
+    page.show_profile(saved_profile())
+
+    assert saved_profile().winrm_port == DEFAULT_WINRM_HTTP_PORT
+    assert winrm_field(page).value() == 0
+    assert winrm_field(page).text() == f"Automatic (HTTPS {DEFAULT_WINRM_HTTPS_PORT})"
+
+
+def test_a_form_left_at_automatic_saves_the_sentinel_untouched(page: ConnectionsPage) -> None:
+    """
+    The stored value for an untouched form is still 5985, and it is still probed on 5986.
+
+    This is the whole reason automatic is not saved as 5986: writing the HTTPS port here would
+    turn every profile nobody edited into an explicit choice, and `winrm_probe_port` would no
+    longer be able to tell "not configured" from "the operator asked for this port".
+
+    TAGS: gui-tests, server-profile, winrm, transport, defaults, configuration
+    """
+    page.button("new").click()
+    page.findChild(QLineEdit, "displayNameField").setText("web-09 (staging)")
+    page.findChild(QLineEdit, "hostField").setText("web-09.example.com")
+    page.findChild(QLineEdit, "usernameField").setText("deploy")
+    page.button("save").click()
+
+    saved = page.connection.store.get("web-09-staging")
+    assert saved is not None
+    assert saved.winrm_port == DEFAULT_WINRM_HTTP_PORT
+    assert winrm_probe_port(saved) == DEFAULT_WINRM_HTTPS_PORT
+
+
+def test_an_explicit_https_port_is_saved_as_typed_and_says_it_matches_automatic(
+    page: ConnectionsPage,
+) -> None:
+    """
+    5986 entered by hand is stored as 5986, shown as 5986, and named as automatic's own port.
+
+    An operator being explicit gets identical behaviour to leaving the field alone, and used to
+    get no indication of that anywhere. The form now says it.
+
+    TAGS: gui-tests, server-profile, winrm, transport, presentation, ux
+    """
+    page.show_profile(saved_profile())
+    winrm_field(page).setValue(DEFAULT_WINRM_HTTPS_PORT)
+    page.button("save").click()
+
+    saved = page.connection.store.get("web-01")
+    assert saved is not None
+    assert saved.winrm_port == DEFAULT_WINRM_HTTPS_PORT
+    assert winrm_probe_port(saved) == DEFAULT_WINRM_HTTPS_PORT
+
+    page.show_profile(saved)
+    assert winrm_field(page).value() == DEFAULT_WINRM_HTTPS_PORT
+    assert winrm_field(page).text() == str(DEFAULT_WINRM_HTTPS_PORT)
+    assert "Automatic" in winrm_hint(page)
+
+
+def test_an_explicit_non_default_port_survives_the_round_trip_and_is_named(
+    page: ConnectionsPage,
+) -> None:
+    """
+    A listener on an unusual port is stored, redisplayed, and probed exactly as entered.
+
+    TAGS: gui-tests, server-profile, winrm, transport, presentation
+    """
+    page.show_profile(saved_profile())
+    winrm_field(page).setValue(15986)
+    page.button("save").click()
+
+    saved = page.connection.store.get("web-01")
+    assert saved is not None
+    assert saved.winrm_port == 15986
+    assert winrm_probe_port(saved) == 15986
+
+    page.show_profile(saved)
+    assert winrm_field(page).text() == "15986"
+    assert "15986" in winrm_hint(page)
+
+
+def test_typing_the_cleartext_port_says_it_will_not_be_used(page: ConnectionsPage) -> None:
+    """
+    5985 typed deliberately is reported for what it is: a port this tool will not connect on.
+
+    The value is still stored, because it is the sentinel and refusing it here would be a second
+    validator disagreeing with the model. What changes is that the operator is told the probe
+    goes to 5986 regardless.
+
+    TAGS: gui-tests, server-profile, winrm, transport, presentation, ux
+    """
+    page.show_profile(saved_profile())
+    winrm_field(page).setValue(DEFAULT_WINRM_HTTP_PORT)
+
+    hint = winrm_hint(page)
+    assert "cleartext" in hint
+    assert str(DEFAULT_WINRM_HTTPS_PORT) in hint
+    assert page.form_profile().winrm_port == DEFAULT_WINRM_HTTP_PORT
 
 
 # --------------------------------------------------------------------------------------

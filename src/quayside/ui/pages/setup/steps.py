@@ -121,6 +121,10 @@ class SetupStep:
     can be checked. It is a string rather than a callable because this module is the script and
     `page.py` is the machinery; a callable here would put controller wiring into the copy.
 
+    `extra_action` is a second offer on the same step, named the same way. Step two has one: a
+    step that can only be answered from a list is a dead end when the list is empty, and sending
+    the operator to another screen to fill it abandons the flow they are halfway through.
+
     TAGS: gui, value-object, ux, navigation, workflow
     """
 
@@ -134,6 +138,8 @@ class SetupStep:
     fields: tuple[Field, ...] = ()
     action: str = ""
     action_label: str = ""
+    extra_action: str = ""
+    extra_action_label: str = ""
     next_label: str = "Next"
 
 
@@ -183,11 +189,14 @@ SETUP_STEPS: tuple[SetupStep, ...] = (
                 key="server_profile_id",
                 label="Server",
                 kind=FieldKind.CHOICE,
-                hint="Saved targets come from the Connections page.",
+                hint="Saved targets are shared with the Connections page. Add one here if the "
+                "list is empty.",
             ),
         ),
         action="connection",
         action_label="Test this connection",
+        extra_action="add_server",
+        extra_action_label="Add server...",
         next_label="Next: your project",
     ),
     SetupStep(
@@ -392,8 +401,7 @@ SETUP_STEPS: tuple[SetupStep, ...] = (
                 label="Project name",
                 kind=FieldKind.TEXT,
                 placeholder="Acme - public site",
-                hint="What this project is called on the launch screen. Only this machine sees "
-                "it.",
+                hint="What this project is called on the launch screen. Only this machine sees it.",
             ),
         ),
         action="save",
@@ -430,17 +438,20 @@ def is_yes(value: str) -> bool:
 
 def _server_problem(values: Mapping[str, str]) -> str:
     """
-    Refuse a step with no server chosen, and say where servers come from.
+    Refuse a step with no server chosen, and name the action that makes one.
+
+    Deliberately not a pointer to the Connections page. This step used to send the operator there,
+    which on a first run — when the list is necessarily empty — made the second screen of the
+    primary entry path a dead end.
 
     TAGS: gui, ux, server-profile, failure-messages, validation
     """
     if values.get("server_profile_id", "").strip():
         return ""
     return (
-        "Choose a server. The list is filled from the Connections page - if it is empty, save a "
-        "target there first. This flow deliberately does not create one, because a connection "
-        "needs a password, and a password belongs in Windows Credential Manager rather than in a "
-        "project file."
+        "Choose a server, or press Add server... to describe one now. The password you give it "
+        "goes to Windows Credential Manager, and this project file keeps only a reference to it - "
+        "so nothing you type here ends up in a file that could be copied off this machine."
     )
 
 
@@ -487,7 +498,7 @@ def _names_problem(values: Mapping[str, str]) -> str:
             )
         if _NAME_REFUSED.search(text):
             return (
-                f"The {label} name cannot contain \\ / : * ? \" < > or |. Those characters make a "
+                f'The {label} name cannot contain \\ / : * ? " < > or |. Those characters make a '
                 "name IIS reads as a path, and one that cannot be quoted safely into a command."
             )
     return ""

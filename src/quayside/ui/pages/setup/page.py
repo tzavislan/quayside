@@ -19,6 +19,11 @@ answer on the way back would teach an operator to hurry, which is the opposite o
 they appear beside a Next button that will not move, and every one of them names what to do rather
 than which rule failed. Only four steps can refuse at all.
 
+**A step never sends the operator somewhere else.** Step two needs a saved server profile, and on
+a first run there are none, so it offers to create one in a dialog over the flow rather than
+naming the screen where profiles live. The password still goes to Windows Credential Manager,
+which was always the real constraint; which screen the operator is standing on never was.
+
 **The inline checks are offers, not gates.** Testing the connection, inspecting the project,
 looking for the names on the server and resolving the host name are all read-only, all optional,
 and all reported in place. A name already taken, a project without standalone output and a missing
@@ -34,6 +39,7 @@ TAGS: gui, pyside6, navigation, layout, project, deployment, ux, workflow
 LINKS:
 - src/quayside/ui/pages/setup/steps.py — every sentence this flow shows, and its refusals
 - src/quayside/ui/widgets/explainer.py — the teach-then-ask panel each step is drawn in
+- src/quayside/ui/widgets/server_form.py — ServerFormDialog, the target editor step two opens
 - src/quayside/controllers/project_controller.py — saves the profile and opens it
 - src/quayside/controllers/connection_controller.py — the saved servers and the connection test
 - src/quayside/controllers/inventory_controller.py — the read-only look at the server's names
@@ -63,7 +69,7 @@ from PySide6.QtWidgets import (
 )
 
 from quayside.controllers.app_controller import AppController
-from quayside.controllers.connection_controller import ConnectionController, ProbeReport
+from quayside.controllers.connection_controller import ConnectionController
 from quayside.controllers.deploy_controller import detect
 from quayside.controllers.dns_controller import DnsController
 from quayside.controllers.inventory_controller import InventoryController
@@ -76,9 +82,9 @@ from quayside.core.models import (
     InventorySnapshot,
     NextProject,
     ServerProfile,
-    Severity,
     is_path_within,
 )
+from quayside.ui.pages.setup.servers import ServerStep
 from quayside.ui.pages.setup.steps import (
     SETUP_STEPS,
     STEP_KEYS,
@@ -98,6 +104,7 @@ from quayside.ui.widgets.explainer import (
     ExplainerPanel,
     fit_wrapped,
 )
+from quayside.ui.widgets.server_form import ServerFormDialog
 
 __all__ = ["SetupPage"]
 
@@ -161,7 +168,14 @@ class SetupPage(QWidget):
         self._results: dict[str, QLabel] = {}
         self._actions: dict[str, QPushButton] = {}
         self._steps: dict[str, QLabel] = {}
-        self._servers: tuple[ServerProfile, ...] = ()
+        self._servers = ServerStep(
+            controller,
+            self._connections,
+            self,
+            lambda message, severity: self._report("server", message, severity),
+            lambda message: self._note("server", message),
+            lambda profile_id: self.set_value("server_profile_id", profile_id),
+        )
         self._project: NextProject | None = None
         self._snapshot: InventorySnapshot | None = None
         self._saved: DeploymentProfile | None = None
@@ -295,18 +309,31 @@ class SetupPage(QWidget):
         self._results[step.key] = result
 
         if step.action:
-            button = QPushButton(step.action_label)
-            button.setObjectName(f"setupAction_{step.key}")
-            button.clicked.connect(lambda _checked=False, key=step.action: self.run_action(key))
-            self._actions[step.action] = button
             row = QHBoxLayout()
             row.setSpacing(8)
-            row.addWidget(button)
+            row.addWidget(self._build_action(step.action, step.action_label))
+            if step.extra_action:
+                row.addWidget(self._build_action(step.extra_action, step.extra_action_label))
             row.addStretch(1)
             layout.addLayout(row)
 
         layout.addWidget(result)
         return body
+
+    def _build_action(self, action: str, label: str) -> QPushButton:
+        """
+        One offer on a step, registered by action name and wired to the dispatcher.
+
+        Registration by action rather than by step key is what lets a step carry two of them
+        without `run_action` learning where either one was drawn.
+
+        TAGS: gui, layout, factory, navigation
+        """
+        button = QPushButton(label)
+        button.setObjectName(f"setupAction_{action}")
+        button.clicked.connect(lambda _checked=False, key=action: self.run_action(key))
+        self._actions[action] = button
+        return button
 
     def _build_field(self, entry: Field) -> QWidget:
         """
@@ -399,8 +426,6 @@ class SetupPage(QWidget):
         """
         self._back.clicked.connect(self.retreat)
         self._next.clicked.connect(self.advance)
-        self._connections.probe_finished.connect(self._on_probe_finished)
-        self._connections.failed.connect(lambda message, _exc: self._report("server", message))
         self._inventory.loaded.connect(self._on_inventory_loaded)
         self._inventory.failed.connect(lambda message, _exc: self._report("names", message))
         self._dns.checked.connect(self._on_dns_checked)
@@ -718,11 +743,12 @@ class SetupPage(QWidget):
 
     def run_action(self, action: str) -> bool:
         """
-        Run one inline check by name, reporting whether it was started.
+        Run one offer by name, reporting whether it was started.
 
         TAGS: gui, controllers, execution
         """
         runner = {
+            "add_server": self.add_server,
             "connection": self.test_connection,
             "project": self.inspect_project,
             "names": self.check_names,
@@ -737,18 +763,25 @@ class SetupPage(QWidget):
 
         TAGS: gui, server-profile, scenario, controllers
         """
-        saved = list(self._connections.load_profiles())
-        if self._app.options.simulated:
-            saved.insert(0, self._app.simulated_profile())
-        self._servers = tuple(saved)
+        self._servers.bind(self._combo_for("server_profile_id"))
+        return self._servers.load()
 
-        combo = self._inputs.get("server_profile_id")
-        if isinstance(combo, QComboBox):
-            combo.clear()
-            for profile in self._servers:
-                combo.addItem(profile.display_name or profile.id, profile.id)
-            combo.setCurrentIndex(0 if self._servers else -1)
-        return self._servers
+    def add_server(self) -> bool:
+        """
+        Open the profile editor over step two, without leaving the step.
+
+        TAGS: gui, server-profile, credentials, navigation, ux
+        """
+        return self._servers.add()
+
+    @property
+    def server_dialog(self) -> ServerFormDialog | None:
+        """
+        The profile editor while it is open, or None.
+
+        TAGS: gui, server-profile, lookup
+        """
+        return self._servers.dialog
 
     def selected_server(self) -> ServerProfile | None:
         """
@@ -756,8 +789,7 @@ class SetupPage(QWidget):
 
         TAGS: gui, server-profile, lookup
         """
-        wanted = self.value("server_profile_id")
-        return next((profile for profile in self._servers if profile.id == wanted), None)
+        return self._servers.find(self.value("server_profile_id"))
 
     def test_connection(self) -> bool:
         """
@@ -765,33 +797,16 @@ class SetupPage(QWidget):
 
         TAGS: gui, transport, connectivity, controllers
         """
-        profile = self.selected_server()
-        if profile is None:
-            self._report("server", "Choose a server first.", "warn")
-            return False
-        self._note("server", f"Connecting to {profile.display_name or profile.host} ...")
-        try:
-            self._connections.test_connection(profile)
-        except QuaysideError as exc:
-            self._report("server", describe_failure(exc), "fail")
-            return False
-        return True
+        return self._servers.test(self.selected_server())
 
-    def _on_probe_finished(self, report: object) -> None:
+    def _combo_for(self, key: str) -> QComboBox | None:
         """
-        Turn the connection probe into one line: what opened, and what is still wrong with it.
+        One field's control when it is a combo box, and None when it is anything else.
 
-        TAGS: gui, connectivity, presentation, controllers
+        TAGS: gui, lookup
         """
-        if not isinstance(report, ProbeReport):
-            return
-        lines = [report.summary]
-        lines += [
-            f"  {result.severity.name}  {result.name}: {result.message}"
-            for result in report.results
-            if result.severity is not Severity.PASS
-        ]
-        self._report("server", "\n".join(lines), report.severity.name.lower())
+        control = self._inputs.get(key)
+        return control if isinstance(control, QComboBox) else None
 
     def inspect_project(self) -> bool:
         """
@@ -826,8 +841,9 @@ class SetupPage(QWidget):
             f"built with {result.package_manager.value}."
         )
         if result.has_standalone_output:
-            self._report("project", f"{head} Standalone output is declared - this can be deployed.",
-                         "pass")
+            self._report(
+                "project", f"{head} Standalone output is declared - this can be deployed.", "pass"
+            )
             return
         self._report(
             "project",
@@ -905,8 +921,7 @@ class SetupPage(QWidget):
             for site in self._snapshot.sites
             if site.physical_path
             and (
-                is_path_within(root, site.physical_path)
-                or is_path_within(site.physical_path, root)
+                is_path_within(root, site.physical_path) or is_path_within(site.physical_path, root)
             )
         )
 
@@ -1026,8 +1041,9 @@ class SetupPage(QWidget):
             return None
         opened = self._projects.open_project(saved.id) or saved
         self._saved = opened
-        self._report("review", f"Saved '{opened.display_name}'. The Deploy stage is now open.",
-                     "pass")
+        self._report(
+            "review", f"Saved '{opened.display_name}'. The Deploy stage is now open.", "pass"
+        )
         self.finished.emit(opened)
         return opened
 

@@ -20,19 +20,23 @@ the deploy root belongs to — rather than the validator that rejected the answe
 **Back never costs an answer.** Walking the whole flow forwards and back leaves every value and
 every widget as it was, which is what makes it safe to return to step five and re-read it.
 
+Step two is asserted next door, in `test_setup_servers.py`. It is the only step that writes
+anything before the flow finishes — a server profile, and a password into Credential Manager — and
+the questions that raises are not this module's questions.
+
 TAGS: gui-tests, pyside6, offscreen, project, deployment, navigation, screenshots
 LINKS:
 - src/quayside/ui/pages/setup/page.py — SetupPage, the flow under test
 - src/quayside/ui/pages/setup/steps.py — the copy and the refusals these tests pin down
 - src/quayside/ui/widgets/explainer.py — the panel each step is drawn in
 - src/quayside/core/config/deployments.py — the project store the final profile is read back from
+- tests/gui/setup_support.py — the project, resolver, keyring and page these are built on
+- tests/gui/test_setup_servers.py — step two and the editor it opens, asserted on their own
 - tests/gui/README.md — the conventions this module follows
 """
 
 from __future__ import annotations
 
-import json
-import os
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -41,13 +45,8 @@ import pytest
 from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QLineEdit
 
 from quayside.controllers.app_controller import AppController, AppOptions
-from quayside.controllers.connection_controller import ConnectionController
-from quayside.controllers.dns_controller import DnsController
-from quayside.controllers.inventory_controller import InventoryController
-from quayside.controllers.project_controller import ProjectController
 from quayside.core.config import ProfileStore
 from quayside.core.config.deployments import DeploymentProfileStore
-from quayside.core.dns import HostResolution
 from quayside.ui.pages.setup import (
     SETUP_STEPS,
     STEP_KEYS,
@@ -57,19 +56,17 @@ from quayside.ui.pages.setup import (
 )
 from quayside.ui.theme import apply_theme
 
+from .setup_support import (
+    HOST,
+    TICKET,
+    WAIT_MS,
+    FakeKeyring,
+    answer_everything,
+    build_page,
+    write_project,
+)
+
 pytestmark = pytest.mark.gui
-
-# Same reason as tests/gui/test_dns_page.py: the offscreen platform builds its font database from
-# QT_QPA_FONTDIR alone, and with none set every glyph in a screenshot is an empty box.
-_SYSTEM_FONT_DIR = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
-if _SYSTEM_FONT_DIR.is_dir():
-    os.environ.setdefault("QT_QPA_FONTDIR", str(_SYSTEM_FONT_DIR))
-
-TICKET = "setup"
-WAIT_MS = 15000
-
-HOST = "www.acme.example"
-SERVER_ADDRESS = "203.0.113.10"
 
 # A site and a pool the modelled estate already has, for the collision the name check warns about,
 # and one of its content folders, for the overlap the review calls out.
@@ -81,53 +78,6 @@ FOREIGN_SITE = "AlphaApi"
 # Roughly a short paragraph at the interface measure. A step needing more than this has stopped
 # teaching one concept and become a help page, which is the thing this whole flow exists instead of.
 MAX_COPY_CHARS = 700
-
-
-# --------------------------------------------------------------------------------------
-# Building a project, a resolver and a page
-# --------------------------------------------------------------------------------------
-
-
-def write_project(root: Path, *, standalone: bool = True) -> Path:
-    """
-    Synthesize the smallest tree `detect_project` recognises as a Next.js project.
-
-    Written rather than fixtured: the two facts under test are a `next` dependency with a build
-    script, and whether the config declares `output: "standalone"`, and both are one line each.
-
-    TAGS: gui-tests, fixtures, nextjs, project, test-data
-    """
-    root.mkdir(parents=True, exist_ok=True)
-    manifest = {
-        "name": "acme-www",
-        "version": "2.1.0",
-        "dependencies": {"next": "15.0.3", "react": "19.0.0"},
-        "scripts": {"build": "next build"},
-    }
-    (root / "package.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    (root / "package-lock.json").write_text("{}", encoding="utf-8")
-    body = "{ output: 'standalone' }" if standalone else "{ reactStrictMode: true }"
-    (root / "next.config.js").write_text(
-        f"const nextConfig = {body};\nmodule.exports = nextConfig;\n", encoding="utf-8"
-    )
-    return root
-
-
-def resolver(answers: dict[str, list[str]]):
-    """
-    A `Resolver` answering from a table, so no test in this module reaches a name server.
-
-    TAGS: gui-tests, fixtures, dns, test-infrastructure
-    """
-
-    def resolve(host: str, *, expected=(), timeout: float = 5.0) -> HostResolution:
-        del timeout
-        found = tuple(answers.get(host, ()))
-        return HostResolution(
-            host=host, addresses=found, expected=tuple(expected), unresolved=not found
-        )
-
-    return resolve
 
 
 @pytest.fixture
@@ -164,6 +114,16 @@ def servers(tmp_path: Path) -> ProfileStore:
 
 
 @pytest.fixture
+def keyring() -> FakeKeyring:
+    """
+    The credential backend this test's page writes to.
+
+    TAGS: gui-tests, fixtures, credentials
+    """
+    return FakeKeyring()
+
+
+@pytest.fixture
 def project_root(tmp_path: Path) -> Path:
     """
     A deployable Next.js project on this machine, declaring standalone output.
@@ -173,63 +133,20 @@ def project_root(tmp_path: Path) -> Path:
     return write_project(tmp_path / "acme-www")
 
 
-def build_page(
-    qtbot: object,
-    controller: AppController,
-    store: DeploymentProfileStore,
-    servers: ProfileStore,
-) -> SetupPage:
-    """
-    The walkthrough with every stage controller injected, registered with qtbot for teardown.
-
-    The point of the constructor's optional parameters is exactly this: a widget test drives the
-    flow against its own files rather than against the operator's saved work.
-
-    TAGS: gui-tests, fixtures, project, deployment
-    """
-    built = SetupPage(
-        controller,
-        projects=ProjectController(controller, store=store, servers=servers),
-        connections=ConnectionController(controller, store=servers),
-        inventory=InventoryController(controller),
-        dns=DnsController(controller, resolve=resolver({HOST: [SERVER_ADDRESS]})),
-    )
-    qtbot.addWidget(built)
-    return built
-
-
 @pytest.fixture
 def page(
     qtbot: object,
     controller: AppController,
     store: DeploymentProfileStore,
     servers: ProfileStore,
+    keyring: FakeKeyring,
 ) -> SetupPage:
     """
-    The flow under test, over temporary stores and a stand-in resolver.
+    The flow under test, over temporary stores, a stand-in resolver and a dictionary keyring.
 
     TAGS: gui-tests, fixtures, project, deployment
     """
-    return build_page(qtbot, controller, store, servers)
-
-
-def answer_everything(page: SetupPage, project_root: Path) -> SetupPage:
-    """
-    Fill every field the flow can refuse on, leaving it ready to finish.
-
-    The server is deliberately not written here. Simulated mode already selects the modelled
-    estate, and setting it again would hide a regression in that selection.
-
-    TAGS: gui-tests, project, deployment, fixtures
-    """
-    page.set_value("project_root", str(project_root))
-    page.set_value("site_name", "acme-www")
-    page.set_value("app_pool_name", "acme-www")
-    page.set_value("deploy_root", r"C:\sites\acme-www")
-    page.set_value("host_header", HOST)
-    page.set_value("ports", "80")
-    page.set_value("display_name", "Acme public site")
-    return page
+    return build_page(qtbot, controller, store, servers, keyring)
 
 
 def read_the_server(qtbot: object, controller: AppController, page: SetupPage) -> SetupPage:
@@ -362,23 +279,6 @@ def test_the_field_widgets_are_the_kinds_the_copy_asked_for(page: SetupPage) -> 
 # --------------------------------------------------------------------------------------
 
 
-def test_a_step_with_no_server_will_not_advance_and_says_where_servers_come_from(
-    page: SetupPage,
-) -> None:
-    """
-    Next stays put and the hint names the page a server profile is actually saved on.
-
-    TAGS: gui-tests, validation, navigation, ux, server-profile
-    """
-    page.select_step("server")
-    page.set_value("server_profile_id", "")
-
-    assert page.next_button.isEnabled() is False
-    assert page.advance() is False
-    assert page.current_step_key == "server"
-    assert "Connections page" in page.hint
-
-
 def test_a_project_folder_that_is_not_there_is_refused_with_the_path_in_the_message(
     page: SetupPage, tmp_path: Path
 ) -> None:
@@ -495,9 +395,7 @@ def test_the_save_button_names_the_earliest_unanswered_step_not_the_last_one(
     assert "Step 4" in page.result("review")
 
 
-def test_an_answered_step_advances_and_clears_the_hint(
-    page: SetupPage, project_root: Path
-) -> None:
+def test_an_answered_step_advances_and_clears_the_hint(page: SetupPage, project_root: Path) -> None:
     """
     The other half of every refusal: a usable answer moves, and the sentence goes away.
 
@@ -614,20 +512,6 @@ def test_returning_to_a_step_and_editing_it_carries_through_to_the_end(
 # --------------------------------------------------------------------------------------
 # The inline checks, which are offers rather than gates
 # --------------------------------------------------------------------------------------
-
-
-def test_the_server_list_is_filled_and_a_simulated_run_offers_the_modelled_estate(
-    page: SetupPage,
-) -> None:
-    """
-    Step two opens with a target already chosen, so a demo needs no saved profile at all.
-
-    TAGS: gui-tests, server-profile, scenario
-    """
-    chosen = page.selected_server()
-    assert chosen is not None
-    assert page.value("server_profile_id") == chosen.id
-    assert blocking_problem("server", page.values) == ""
 
 
 def test_inspecting_a_project_reports_what_it_found(

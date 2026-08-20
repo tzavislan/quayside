@@ -13,6 +13,7 @@ TAGS: gui, pyside6, package-map, readme, project, deployment, navigation, ux, wo
 LINKS:
 - [page.py](page.py) — `SetupPage`, the stepper, the stack, and the footer that guards the way on
 - [steps.py](steps.py) — every sentence this flow shows, and the four steps that can refuse
+- [servers.py](servers.py) — step two's targets, the editor that adds one, and the connection test
 - [../../widgets/explainer.py](../../widgets/explainer.py) — the teach-then-ask panel each step is drawn in
 - [../welcome_page.py](../welcome_page.py) — the launch screen this flow is entered from
 - [../../main_window.py](../../main_window.py) — `SETUP_SPEC`, which resolves this package by name
@@ -29,6 +30,7 @@ LINKS:
 | --- | --- |
 | [`page.py`](page.py) | `SetupPage`: the stepper, the eight-panel stack, the inline checks, and the save |
 | [`steps.py`](steps.py) | The script — every heading, explanation, consequence, field and refusal |
+| [`servers.py`](servers.py) | `ServerStep`: the saved targets behind step two, the editor that creates one in place, and the connection probe |
 
 The split is the point. `page.py` knows how to *run* the flow and nothing about what it says;
 `steps.py` is the copy, in reading order, next to the field each sentence exists to explain. That
@@ -45,7 +47,7 @@ a binding other than the one that will be created.
 | # | Key | Teaches | Asks for | Can refuse |
 | --- | --- | --- | --- | --- |
 | 1 | `premise` | We are a guest on somebody's running business; inventory → preflight → plan → approve → apply → journal | nothing | no |
-| 2 | `server` | SSH vs WinRM, and that the account's rights decide what the inventory can even see | a saved server profile | yes |
+| 2 | `server` | SSH vs WinRM, and that the account's rights decide what the inventory can even see | a server profile, chosen or created here | yes |
 | 3 | `project` | `output: "standalone"`, and that a default build exits zero and ships nothing usable | the local project folder | yes |
 | 4 | `names` | The ownership registry: these names are how the tool recognises its own work | site name, application pool | yes |
 | 5 | `root` | Releases, the `current` junction, and that rollback is a repoint rather than a restore | the deploy root on the server | yes |
@@ -79,6 +81,28 @@ Next    ────────────────────────
                                                                      hint says why
 ```
 
+## Why step two has a module of its own
+
+It is the only one of the eight that **writes anything before the flow finishes**. It saves a
+server profile, and it puts a password into Windows Credential Manager, and it owns the lifetime of
+a dialog. None of that is navigation, copy or a form, which is all the rest of `page.py` is.
+
+The step used to require a profile that already existed and, when none did, name the Connections
+page as the place to make one. On a genuine first run that list is empty by definition, so the
+second screen of the primary entry path was a dead end for every new operator. It now offers
+`Add server...`, which opens the same [`ServerForm`](../../widgets/server_form.py) the Connections
+page lays out — one definition of a server profile, in one place.
+
+The constraint that justified the detour survives it intact. The password goes through
+`ConnectionController.store_password` into Credential Manager; the profile file keeps a lookup key
+and the project file keeps a server id. Neither ever holds the secret. `ServerFormDialog.save`
+validates the secret *before* it writes the profile, so a refused password leaves no half-made
+target behind.
+
+`ServerStep` holds no widgets beyond that dialog. It is handed the step's combo box and three
+callbacks — `report`, `note` and `select` — because a helper that reached back into `SetupPage`
+for them would be a circular dependency wearing a different name.
+
 ## The inline checks are offers
 
 Four steps carry a button that reads something and reports in place: the connection test, the
@@ -111,7 +135,8 @@ instead.
 1. Add a `SetupStep` to `SETUP_STEPS` in [`steps.py`](steps.py), in the position it is walked.
 2. If it can refuse, add a checker to `_CHECKERS` keyed by the step's `key`.
 3. If it offers an inline check, give it an `action` name and add that name to the map in
-   `SetupPage.run_action`.
+   `SetupPage.run_action`. A step that needs a second offer beside that one sets `extra_action` and
+   `extra_action_label`; step two uses it for `Add server...`.
 
 Nothing in `page.py` is keyed to a step count, so a ninth step needs no change to the stepper, the
 stack, or the footer. The one place order matters is `STEP_KEYS`, which is derived from

@@ -15,6 +15,15 @@ LINKS:
 `__init__.py` marks the package so a module name here cannot collide with one in another suite.
 Test modules are added beside it as the interface grows, named after the widget they cover.
 
+One module here is not a test module. [`setup_support.py`](setup_support.py) builds the synthetic
+Next.js project, the table-driven resolver, the dictionary credential backend and the `SetupPage`
+that both [`test_setup_page.py`](test_setup_page.py) and
+[`test_setup_servers.py`](test_setup_servers.py) are driven against. It exports builders rather
+than fixtures on purpose: every module in this directory declares its own `page` and `controller`,
+and a fixture arriving by import would shadow the parameter of every test that asked for one. Like
+`tests/meta/conventions.py`, it carries a full header block and documented functions — a reader has
+to trust the machinery before trusting a failure it reports.
+
 ## Running headless
 
 `tests/conftest.py` sets `QT_QPA_PLATFORM=offscreen` at import time, before pytest collects

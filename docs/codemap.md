@@ -173,6 +173,7 @@ UI — views only, no business logic.
 | `pages/inventory_page.py` | What is already on the server, laid out so that "we are a guest here" is the first thing you read. | `gui`, `pyside6`, `layout`, `inventory`, `port-conflict`, `ux`, `navigation` |
 | `pages/settings_page.py` | The values a deployment starts from, the credentials on this machine, and what the tool refuses. | `gui`, `pyside6`, `layout`, `configuration`, `credentials`, `banned-operation`, `safety`, `ux` |
 | `pages/setup/page.py` | The guided walkthrough: eight steps that teach a concept before asking the question it belongs to. | `gui`, `pyside6`, `navigation`, `layout`, `project`, `deployment`, `ux`, `workflow` |
+| `pages/setup/servers.py` | Everything step two of the guided flow does: the target list, the editor that fills it, the probe. | `gui`, `pyside6`, `server-profile`, `credentials`, `connectivity`, `transport`, `navigation`, `workflow` |
 | `pages/setup/steps.py` | The eight steps of the guided setup: what each one teaches, what it asks, and when it says no. | `gui`, `ux`, `documentation`, `deployment`, `project`, `host-header`, `binding`, `ownership-registry` |
 | `pages/welcome_page.py` | The launch screen: start a project, continue the last one, or open one of the saved ones. | `gui`, `pyside6`, `layout`, `project`, `deployment`, `navigation`, `ux` |
 | `theme.py` | One dark theme for the whole application: the Fusion style, a palette, and a stylesheet. | `gui`, `pyside6`, `design`, `contrast`, `accessibility`, `presentation` |
@@ -183,6 +184,7 @@ UI — views only, no business logic.
 | `widgets/health_badge.py` | A pill that says whether one deployed site is answering, in the colour that verdict carries. | `gui`, `pyside6`, `presentation`, `health`, `contrast`, `accessibility` |
 | `widgets/log_pane.py` | The scrolling output view: read-only, bounded, monospaced, and updated once per batch. | `gui`, `pyside6`, `presentation`, `aggregation`, `layout` |
 | `widgets/plan_view.py` | The plan an operator approves: every step in order, with the ones that reach past this site marked. | `gui`, `pyside6`, `plan`, `plan-step`, `risk`, `server-global`, `gate`, `command-preview`, `approval`, `layout` |
+| `widgets/server_form.py` | One definition of what a server profile is, for every screen that needs one collected. | `gui`, `pyside6`, `layout`, `server-profile`, `credentials`, `keyring`, `security`, `secrets`, `validation`, `ux` |
 | `widgets/snapshot_header.py` | The banner above a snapshot: which server it describes, how old it is, and a button to re-read it. | `gui`, `pyside6`, `presentation`, `layout`, `staleness`, `ux` |
 
 ## `src/quayside/`
@@ -249,6 +251,7 @@ Test suites and fixtures.
 | Module | Purpose | Tags |
 |---|---|---|
 | `conftest.py` | Session-wide pytest setup: headless Qt, repository discovery, and file inventories. | `pytest`, `fixtures`, `headless-qt`, `offscreen`, `test-infrastructure` |
+| `gui/setup_support.py` | The project, the resolver, the keyring and the page every guided-flow test is driven against. | `gui-tests`, `fixtures`, `test-infrastructure`, `project`, `deployment`, `credentials`, `dns` |
 | `gui/test_connections_page.py` | The connections page: saved targets, the credential boundary, and the five verdicts. | `gui-tests`, `pyside6`, `offscreen`, `credentials`, `server-profile`, `connectivity`, `screenshots` |
 | `gui/test_deploy_wizard.py` | The deploy wizard against the modelled estate: what it refuses, and what it will not let past. | `gui-tests`, `pyside6`, `offscreen`, `deployment`, `preflight`, `plan`, `gate`, `rollback`, `screenshots` |
 | `gui/test_deployments_page.py` | The deployments dashboard against the modelled estate: what it lists, and what it refuses to do. | `gui-tests`, `pyside6`, `offscreen`, `ownership-registry`, `drift-detection`, `rollback`, `screenshots` |
@@ -256,6 +259,7 @@ Test suites and fixtures.
 | `gui/test_inventory_page.py` | The inventory page against the modelled nine-site estate: what it shows and what it refuses to. | `gui-tests`, `pyside6`, `offscreen`, `inventory`, `port-conflict`, `screenshots`, `scenario` |
 | `gui/test_settings_page.py` | The settings page: what an operator may change, what they may not, and what is never displayed. | `gui-tests`, `pyside6`, `offscreen`, `configuration`, `credentials`, `banned-operation`, `screenshots` |
 | `gui/test_setup_page.py` | The guided walkthrough: what each step teaches, what it refuses, and what it finally writes. | `gui-tests`, `pyside6`, `offscreen`, `project`, `deployment`, `navigation`, `screenshots` |
+| `gui/test_setup_servers.py` | Step two of the guided flow: choosing a server, and creating one when there is nothing to choose. | `gui-tests`, `pyside6`, `offscreen`, `server-profile`, `credentials`, `keyring`, `security`, `connectivity` |
 | `gui/test_shell.py` | The application shell: construction, navigation, batched output, and the simulated seam. | `gui-tests`, `pyside6`, `offscreen`, `screenshots`, `scenario` |
 | `gui/test_welcome_page.py` | The launch screen: the empty invitation, continuing, opening, removing, and the nav it unlocks. | `gui-tests`, `pyside6`, `offscreen`, `project`, `deployment`, `navigation`, `screenshots` |
 | `unit/test_banned.py` | The banned-operation lint must refuse the operations that break other people's sites. | `unit-tests`, `safety`, `banned-operation`, `veto`, `security` |
@@ -285,4 +289,4 @@ Test suites and fixtures.
 
 ---
 
-156 modules indexed.
+160 modules indexed.
