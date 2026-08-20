@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -532,4 +532,7 @@ def test_projects_live_under_local_appdata(monkeypatch: pytest.MonkeyPatch) -> N
     """
     monkeypatch.setenv("LOCALAPPDATA", r"C:\Users\example\AppData\Local")
     root = default_projects_root()
-    assert root.parts[-3:] == ("Local", "quayside", "projects")
+    # PureWindowsPath, not root.parts: on the Linux engine job a PosixPath keeps a Windows
+    # LOCALAPPDATA as one segment, which would make this assert the runner rather than the
+    # rule that projects live under Local and not the roaming profile.
+    assert PureWindowsPath(root).parts[-3:] == ("Local", "quayside", "projects")
