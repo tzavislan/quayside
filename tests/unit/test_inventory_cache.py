@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 import pytest
@@ -397,8 +397,14 @@ def test_the_default_root_is_under_local_appdata(monkeypatch: pytest.MonkeyPatch
 
     root = default_cache_root()
 
-    assert root.parts[-2:] == ("quayside", "snapshots")
-    assert "Local" in root.parts
+    # Read through PureWindowsPath rather than root.parts. The Linux CI job runs the engine
+    # to prove it carries no Qt, and there a PosixPath treats the backslashes in a Windows
+    # LOCALAPPDATA as ordinary characters, so the whole prefix arrives as a single segment
+    # and this would assert the runner's path rules rather than where the tool stores data.
+    parts = PureWindowsPath(root).parts
+
+    assert parts[-2:] == ("quayside", "snapshots")
+    assert "Local" in parts
 
 
 def test_the_root_is_created_on_first_write(tmp_path: Path, document: dict[str, Any]) -> None:

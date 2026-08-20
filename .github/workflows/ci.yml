@@ -82,7 +82,17 @@ jobs:
         # The GUI is excluded rather than skipped: PySide6 on a bare Linux runner needs system
         # libraries this job has no reason to install, and `core/` is where the portability claim
         # actually lives.
-        run: uv run --frozen pytest -m "not gui" -q
+        #
+        # Excluding it takes all three of these, and `-m` alone is not enough:
+        #   -p no:pytest-qt   pytest-qt configures itself in pytest_configure, which runs before
+        #                    collection and before markers are evaluated. It reads qt_api from
+        #                    pyproject.toml and imports QtGui, which needs libEGL.so.1. Without
+        #                    this the run dies with INTERNALERROR having collected nothing.
+        #   --ignore         modules under tests/gui import PySide6 at module scope, so they fail
+        #                    at import during collection even when deselected by -m.
+        #   -m "not gui"     still here for a gui-marked test living outside tests/gui.
+        run: uv run --frozen pytest -m "not gui" --ignore=tests/gui -p no:pytest-qt -q
 
       - name: Conventions (tests/meta)
-        run: uv run --frozen pytest tests/meta -q
+        # Same plugin problem: tests/meta imports no Qt, but the plugin would still configure.
+        run: uv run --frozen pytest tests/meta -p no:pytest-qt -q
